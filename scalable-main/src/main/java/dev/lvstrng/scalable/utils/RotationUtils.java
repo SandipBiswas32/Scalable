@@ -3,7 +3,7 @@ package dev.lvstrng.scalable.utils;
 import dev.lvstrng.scalable.utils.rotation.Rotation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.util.math.*;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;

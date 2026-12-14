@@ -13,7 +13,7 @@ import dev.lvstrng.scalable.utils.TimerUtils;
 import dev.lvstrng.scalable.utils.WorldUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.item.*;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;

@@ -8,7 +8,7 @@ import dev.lvstrng.scalable.module.setting.BooleanSetting;
 import dev.lvstrng.scalable.module.setting.NumberSetting;
 import dev.lvstrng.scalable.utils.EncryptedString;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
 
@@ -66,7 +66,7 @@ public final class HoverTotem extends Module implements TickListener {
 							return;
 						}
 
-						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, totem, ClickType.SWAP, mc.player);
+						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, totem, ContainerInput.SWAP, mc.player);
 						clock = delay.getValueInt();
 					} else if (!mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
 						if (clock > 0) {
@@ -74,7 +74,7 @@ public final class HoverTotem extends Module implements TickListener {
 							return;
 						}
 
-						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, 40, ClickType.SWAP, mc.player);
+						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, 40, ContainerInput.SWAP, mc.player);
 						clock = delay.getValueInt();
 					}
 				}

@@ -10,7 +10,7 @@ import java.awt.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -61,7 +61,7 @@ public final class RenderUtils {
 		return (new Vec3((f2 * f3), f4, (f1 * f3))).normalize();
 	}
 
-	public static void unscaledProjection(GuiGraphics context) {
+	public static void unscaledProjection(GuiGraphicsExtractor context) {
 		if (projectionDepth++ == 0) {
 			float scaleFactor = (float) Minecraft.getInstance().getWindow().getGuiScale();
 			context.pose().pushMatrix();
@@ -70,7 +70,7 @@ public final class RenderUtils {
 		rendering3D = false;
 	}
 
-	public static void scaledProjection(GuiGraphics context) {
+	public static void scaledProjection(GuiGraphicsExtractor context) {
 		if (projectionDepth == 0) {
 			rendering3D = true;
 			return;
@@ -118,7 +118,7 @@ public final class RenderUtils {
 		buffer.addVertexWith2DPose(matrix, x4, y4).setColor(red, green, blue, alpha);
 	}
 
-	public static void renderRoundedQuad(GuiGraphics context, Color color, double x, double y, double x2, double y2, double corner1, double corner2, double corner3, double corner4, double samples) {
+	public static void renderRoundedQuad(GuiGraphicsExtractor context, Color color, double x, double y, double x2, double y2, double corner1, double corner2, double corner3, double corner4, double samples) {
 		int left = (int) Math.floor(Math.min(x, x2));
 		int top = (int) Math.floor(Math.min(y, y2));
 		int right = (int) Math.ceil(Math.max(x, x2));
@@ -143,7 +143,7 @@ public final class RenderUtils {
 		}
 	}
 
-	public static void renderRoundedQuad(GuiGraphics context, Color color, double x, double y, double x1, double y1, double rad, double samples) {
+	public static void renderRoundedQuad(GuiGraphicsExtractor context, Color color, double x, double y, double x1, double y1, double rad, double samples) {
 		renderRoundedQuad(context, color, x, y, x1, y1, rad, rad, rad, rad, samples);
 	}
 
@@ -204,7 +204,7 @@ public final class RenderUtils {
 		GL11.glEnable(GL11.GL_SCISSOR_TEST);
 	}
 
-	public static void renderCircle(GuiGraphics context, Color color, double originX, double originY, double radius, int segments) {
+	public static void renderCircle(GuiGraphicsExtractor context, Color color, double originX, double originY, double radius, int segments) {
 		int top = (int) Math.floor(originY - radius);
 		int bottom = (int) Math.ceil(originY + radius);
 		int packedColor = color.getRGB();
@@ -234,7 +234,7 @@ public final class RenderUtils {
 				addQuad(buffer, matrixStack, f - 10, f2 - 10, f - 10, f2 + f4 + 20, f + f3 + 20, f2 + f4 + 20, f + f3 + 20, f2 - 10, red, green, blue, alpha));
 	}
 
-	public static void renderRoundedOutline(GuiGraphics poses, Color c, double fromX, double fromY, double toX, double toY, double rad1, double rad2, double rad3, double rad4, double width, double samples) {
+	public static void renderRoundedOutline(GuiGraphicsExtractor poses, Color c, double fromX, double fromY, double toX, double toY, double rad1, double rad2, double rad3, double rad4, double width, double samples) {
 		int left = (int) Math.floor(Math.min(fromX, toX));
 		int top = (int) Math.floor(Math.min(fromY, toY));
 		int right = (int) Math.ceil(Math.max(fromX, toX));
@@ -387,7 +387,7 @@ public final class RenderUtils {
 		return Math.max(0, (int) Math.ceil(radius - Math.sqrt(inside)));
 	}
 
-	private static void fillRow(GuiGraphics context, int left, int right, int y, int color) {
+	private static void fillRow(GuiGraphicsExtractor context, int left, int right, int y, int color) {
 		if (right <= left) {
 			return;
 		}

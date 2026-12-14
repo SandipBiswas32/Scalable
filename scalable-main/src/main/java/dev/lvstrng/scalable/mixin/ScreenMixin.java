@@ -2,7 +2,7 @@ package dev.lvstrng.scalable.mixin;
 
 import dev.lvstrng.scalable.gui.ClickGui;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +19,7 @@ public class ScreenMixin {
 	protected Minecraft minecraft;
 
 	@Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
-	private void dontRenderBackground(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+	private void dontRenderBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		if (this.minecraft.screen instanceof ClickGui) {
 			ci.cancel();
 		}

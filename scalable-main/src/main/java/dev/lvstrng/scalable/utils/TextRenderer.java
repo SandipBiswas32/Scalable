@@ -2,7 +2,7 @@ package dev.lvstrng.scalable.utils;
 
 import dev.lvstrng.scalable.font.Fonts;
 import dev.lvstrng.scalable.module.modules.client.ClickGUI;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
 import static dev.lvstrng.scalable.Scalable.mc;
@@ -10,7 +10,7 @@ import static dev.lvstrng.scalable.Scalable.mc;
 
 public final class TextRenderer {
 
-	public static void drawString(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawString(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		boolean custom = ClickGUI.customFont.getValue();
 		if (custom)
 			Fonts.QUICKSAND.drawString(context, string, x, y - 8, color);
@@ -24,14 +24,14 @@ public final class TextRenderer {
 		else return mc.font.width(string.toString()) * 2;
 	}
 
-	public static void drawCenteredString(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawCenteredString(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		boolean custom = ClickGUI.customFont.getValue();
 		if (custom)
 			Fonts.QUICKSAND.drawString(context, string, (x - (Fonts.QUICKSAND.getStringWidth(string) / 2)), y - 8, color);
 		else drawCenteredMinecraftText(string, context, x, y, color);
 	}
 
-	public static void drawLargeString(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawLargeString(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		boolean custom = ClickGUI.customFont.getValue();
 		if (custom) {
 			Matrix3x2fStack matrices = context.pose();
@@ -45,7 +45,7 @@ public final class TextRenderer {
 			drawLargerMinecraftText(string, context, x, y, color);
 	}
 
-	public static void drawMinecraftText(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawMinecraftText(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		Matrix3x2fStack matrices = context.pose();
 		matrices.pushMatrix();
 
@@ -55,7 +55,7 @@ public final class TextRenderer {
 		matrices.popMatrix();
 	}
 
-	public static void drawLargerMinecraftText(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawLargerMinecraftText(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		Matrix3x2fStack matrices = context.pose();
 		matrices.pushMatrix();
 
@@ -65,7 +65,7 @@ public final class TextRenderer {
 		matrices.popMatrix();
 	}
 
-	public static void drawCenteredMinecraftText(CharSequence string, GuiGraphics context, int x, int y, int color) {
+	public static void drawCenteredMinecraftText(CharSequence string, GuiGraphicsExtractor context, int x, int y, int color) {
 		Matrix3x2fStack matrices = context.pose();
 		matrices.pushMatrix();
 

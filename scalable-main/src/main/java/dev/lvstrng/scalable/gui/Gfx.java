@@ -7,7 +7,7 @@ import org.lwjgl.BufferUtils;
 
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
@@ -170,7 +170,7 @@ public final class Gfx {
 	/* -------------------------------------------------------------- drawing */
 
 	/** Draws the whole texture with its top-left corner at (x, y). One pixel of texture = one pixel on screen. */
-	public static void draw(GuiGraphics ctx, Tex t, int x, int y, int color) {
+	public static void draw(GuiGraphicsExtractor ctx, Tex t, int x, int y, int color) {
 		if (t == null) return;
 		ctx.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, 0f, 0f, t.w, t.h, t.w, t.h, color);
 	}
@@ -178,7 +178,7 @@ public final class Gfx {
 	/**
 	 * Draws one quadrant of a disc / ring texture (qx, qy = 0 or 1) as a corner of size r x r at (x, y).
 	 */
-	public static void corner(GuiGraphics ctx, Tex t, int qx, int qy, int r, int x, int y, int color) {
+	public static void corner(GuiGraphicsExtractor ctx, Tex t, int qx, int qy, int r, int x, int y, int color) {
 		if (t == null || r <= 0) return;
 		ctx.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, (float) (qx * r), (float) (qy * r), r, r, r * 2, r * 2, color);
 	}

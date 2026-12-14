@@ -8,7 +8,7 @@ import org.joml.Matrix3x2fStack;
 
 import java.awt.Color;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Tiny immediate-mode drawing layer for the GUI.
@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * with {@link #s}, so the whole interface scales with the window size and stays crisp.
  */
 public final class Draw {
-	public static GuiGraphics ctx;
+	public static GuiGraphicsExtractor ctx;
 	/** UI units -> framebuffer pixels. */
 	public static float s = 1f;
 	/** Global alpha multiplier (used for the open / close fades). */

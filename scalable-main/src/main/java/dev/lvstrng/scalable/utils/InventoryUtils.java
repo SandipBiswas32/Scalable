@@ -3,7 +3,7 @@ package dev.lvstrng.scalable.utils;
 import dev.lvstrng.scalable.mixin.ClientPlayerInteractionManagerAccessor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.item.*;
+
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;

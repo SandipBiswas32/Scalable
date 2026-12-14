@@ -2,7 +2,7 @@ package dev.lvstrng.scalable.font;
 
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -144,7 +144,7 @@ public final class GlyphPage {
 		}
 	}
 
-	public float drawChar(GuiGraphics context, char ch, float x, float y, int color) {
+	public float drawChar(GuiGraphicsExtractor context, char ch, float x, float y, int color) {
 		Glyph glyph = glyphCharacterMap.get(ch);
 
 		if (glyph == null || textureId == null)
