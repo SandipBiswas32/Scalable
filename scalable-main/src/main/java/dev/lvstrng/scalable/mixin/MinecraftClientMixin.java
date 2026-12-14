@@ -80,7 +80,7 @@ public class MinecraftClientMixin {
 		}
 	}
 
-	@Inject(method = "destroy", at = @At("HEAD"))
+	@Inject(method = "close", at = @At("HEAD"))
 	private void onClose(CallbackInfo ci) {
 		Scalable.INSTANCE.getProfileManager().saveProfile();
 	}
