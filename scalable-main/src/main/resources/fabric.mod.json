@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "scalable",
+  "version": "${version}",
+  "name": "Scalable",
+  "description": "Scalable client",
+  "license": "All rights reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.lvstrng.scalable.Main"
+    ]
+  },
+  "mixins": [
+    "client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "~1.21.11"
+  }
+}

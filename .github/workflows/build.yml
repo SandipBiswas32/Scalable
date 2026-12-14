@@ -1,7 +1,9 @@
-name: Build mod
-on: [push, workflow_dispatch]
+name: Migrate mappings
+on: [push]
+permissions:
+  contents: write
 jobs:
-  build:
+  migrate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,13 +11,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Unzip and build
+      - name: Migrate Yarn to Mojang names
+        working-directory: scalable-main
         run: |
-          unzip scalable-main.zip
-          cd scalable-main
           chmod +x gradlew
-          ./gradlew build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mod-jar
-          path: scalable-main/build/libs/*.jar
+          ./gradlew migrateMappings --mappings "net.minecraft:mappings:1.21.11" --stacktrace
+          ls -R remappedSrc | head -50
+          cp -r remappedSrc/. src/main/java/
+          rm -rf remappedSrc
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scalable-main/src
+          git commit -m "Migrate sources from Yarn to Mojang mappings"
+          git push
