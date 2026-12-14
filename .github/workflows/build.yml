@@ -24,6 +24,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
           bash .github/gametest.sh
+      - name: Probe
+        if: always()
+        run: bash .github/probe.sh
       - name: Save screenshots to the ci-screens branch
         if: always()
         run: |
