@@ -5,10 +5,9 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** Echo ke Aim Assist ka port. */
 public final class AimAssistV2 extends Module implements HudListener {
@@ -37,7 +36,7 @@ public final class AimAssistV2 extends Module implements HudListener {
 	private final StringSetting hotbarWhitelist = new StringSetting(EncryptedString.of("Hotbar Whitelist"), "");
 
 	private final TimerUtils randomTimer = new TimerUtils();
-	private Vec3d offset = Vec3d.ZERO;
+	private Vec3 offset = Vec3.ZERO;
 	private long lastFrame;
 
 	public AimAssistV2() {
@@ -49,7 +48,7 @@ public final class AimAssistV2 extends Module implements HudListener {
 	@Override
 	public void onEnable() {
 		lastFrame = System.nanoTime();
-		offset = Vec3d.ZERO;
+		offset = Vec3.ZERO;
 		eventManager.add(HudListener.class, this);
 		super.onEnable();
 	}
@@ -66,13 +65,13 @@ public final class AimAssistV2 extends Module implements HudListener {
 		double seconds = Math.min((now - lastFrame) / 1.0e9, 0.1);
 		lastFrame = now;
 
-		if (mc.player == null || mc.world == null || mc.currentScreen != null)
+		if (mc.player == null || mc.level == null || mc.screen != null)
 			return;
 
 		if (!CombatUtils.heldItemAllowed(itemWhitelist.getValue()) || !CombatUtils.slotAllowed(hotbarWhitelist.getValue()))
 			return;
 
-		if (onClick.getValue() && !mc.options.attackKey.isPressed())
+		if (onClick.getValue() && !mc.options.keyAttack.isDown())
 			return;
 
 		boolean split = fovMode.isMode(FovMode.Split);
@@ -84,11 +83,11 @@ public final class AimAssistV2 extends Module implements HudListener {
 
 		if (random.getValue() && randomTimer.hasReached(250)) {
 			ThreadLocalRandom rng = ThreadLocalRandom.current();
-			offset = new Vec3d(rng.nextDouble(-0.15, 0.15), rng.nextDouble(-0.25, 0.25), rng.nextDouble(-0.15, 0.15));
+			offset = new Vec3(rng.nextDouble(-0.15, 0.15), rng.nextDouble(-0.25, 0.25), rng.nextDouble(-0.15, 0.15));
 			randomTimer.reset();
 		}
 
-		Vec3d point = CombatUtils.aimPoint(target, aimVector.isMode(AimVector.Closest), multipoint.getValue());
+		Vec3 point = CombatUtils.aimPoint(target, aimVector.isMode(AimVector.Closest), multipoint.getValue());
 		if (random.getValue())
 			point = point.add(offset);
 

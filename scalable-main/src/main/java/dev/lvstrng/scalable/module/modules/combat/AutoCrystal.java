@@ -6,18 +6,17 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Echo ke Auto Crystal ka port. Right click (use) daba ke rakho. */
 public final class AutoCrystal extends Module implements TickListener, ItemUseListener {
@@ -71,14 +70,14 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.world == null || mc.currentScreen != null)
+		if (mc.player == null || mc.level == null || mc.screen != null)
 			return;
 
 		if (placeWait > 0) placeWait--;
 		if (breakWait > 0) breakWait--;
 		if (stageWait > 0) stageWait--;
 
-		if (!mc.options.useKey.isPressed()) {
+		if (!mc.options.keyUse.isDown()) {
 			finishSequence();
 			return;
 		}
@@ -86,7 +85,7 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 		if (stopOnKill.getValue() && WorldUtils.isDeadBodyNearby())
 			return;
 
-		if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystalEntity crystal) {
+		if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal crystal) {
 			if (breakWait == 0 && holdsCrystal() && !crystal.isRemoved()) {
 				if (!fails())
 					WorldUtils.hitEntity(crystal, true);
@@ -95,12 +94,12 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 			return;
 		}
 
-		if (!(mc.crosshairTarget instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
+		if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
 			return;
 
 		BlockPos pos = hit.getBlockPos();
-		BlockState state = mc.world.getBlockState(pos);
-		if (state.isOf(Blocks.RESPAWN_ANCHOR))
+		BlockState state = mc.level.getBlockState(pos);
+		if (state.is(Blocks.RESPAWN_ANCHOR))
 			return;
 
 		if (stage == Stage.OBSIDIAN)
@@ -118,8 +117,8 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 				|| CombatUtils.findHotbar(Items.END_CRYSTAL) == -1 || CombatUtils.findHotbar(Items.OBSIDIAN) == -1)
 			return;
 
-		BlockPos placement = state.isReplaceable() ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());
-		if (!mc.world.getBlockState(placement).isReplaceable())
+		BlockPos placement = state.canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
+		if (!mc.level.getBlockState(placement).canBeReplaced())
 			return;
 
 		originalSlot = mc.player.getInventory().getSelectedSlot();
@@ -157,9 +156,9 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 			return;
 
 		if (!fails()) {
-			Hand hand = mc.player.getMainHandStack().isOf(Items.END_CRYSTAL) ? Hand.MAIN_HAND : Hand.OFF_HAND;
-			if (mc.interactionManager.interactBlock(mc.player, hand, hit).isAccepted())
-				mc.player.swingHand(hand);
+			InteractionHand hand = mc.player.getMainHandItem().is(Items.END_CRYSTAL) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+			if (mc.gameMode.useItemOn(mc.player, hand, hit).consumesAction())
+				mc.player.swing(hand);
 		}
 		placeWait = CombatUtils.sample(placeDelay.getMinValue(), placeDelay.getMaxValue());
 	}
@@ -174,7 +173,7 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 					slot = slots.get(ThreadLocalRandom.current().nextInt(slots.size()));
 			} else if (returnTo.isMode(ReturnTo.Item)) {
 				for (int i = 0; i < 9; i++) {
-					if (CombatUtils.itemInList(mc.player.getInventory().getStack(i).getItem(), returnItems.getValue())) {
+					if (CombatUtils.itemInList(mc.player.getInventory().getItem(i).getItem(), returnItems.getValue())) {
 						slot = i;
 						break;
 					}
@@ -192,16 +191,16 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 	/** Vanilla right click ko roko jab module khud place kar raha ho (double place na ho). */
 	@Override
 	public void onItemUse(ItemUseEvent event) {
-		if (mc.player == null || mc.world == null)
+		if (mc.player == null || mc.level == null)
 			return;
 
-		if (stage == Stage.OBSIDIAN || (holdsCrystal() && mc.crosshairTarget instanceof BlockHitResult hit
-				&& hit.getType() == HitResult.Type.BLOCK && isBase(mc.world.getBlockState(hit.getBlockPos()))))
+		if (stage == Stage.OBSIDIAN || (holdsCrystal() && mc.hitResult instanceof BlockHitResult hit
+				&& hit.getType() == HitResult.Type.BLOCK && isBase(mc.level.getBlockState(hit.getBlockPos()))))
 			event.cancel();
 	}
 
 	private boolean holdsCrystal() {
-		return mc.player.getMainHandStack().isOf(Items.END_CRYSTAL) || mc.player.getOffHandStack().isOf(Items.END_CRYSTAL);
+		return mc.player.getMainHandItem().is(Items.END_CRYSTAL) || mc.player.getOffhandItem().is(Items.END_CRYSTAL);
 	}
 
 	private boolean fails() {
@@ -209,6 +208,6 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 	}
 
 	private static boolean isBase(BlockState state) {
-		return state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.BEDROCK);
+		return state.is(Blocks.OBSIDIAN) || state.is(Blocks.BEDROCK);
 	}
 }

@@ -6,9 +6,9 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 
 /** Echo ke Trigger Bot ka port. */
 public final class TriggerBotV2 extends Module implements TickListener {
@@ -58,7 +58,7 @@ public final class TriggerBotV2 extends Module implements TickListener {
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.world == null || mc.currentScreen != null || mc.player.isUsingItem())
+		if (mc.player == null || mc.level == null || mc.screen != null || mc.player.isUsingItem())
 			return;
 
 		if (!CombatUtils.heldItemAllowed(itemWhitelist.getValue()) || !CombatUtils.slotAllowed(hotbarWhitelist.getValue()))
@@ -70,7 +70,7 @@ public final class TriggerBotV2 extends Module implements TickListener {
 			return;
 		}
 
-		double distance = mc.player.getEyePos().distanceTo(mc.crosshairTarget.getPos());
+		double distance = mc.player.getEyePosition().distanceTo(mc.hitResult.getLocation());
 		if (attackDistance.getValue() > 0 && distance > attackDistance.getValue())
 			return;
 
@@ -85,7 +85,7 @@ public final class TriggerBotV2 extends Module implements TickListener {
 
 		boolean critical = isCritical();
 		int needed = critical && !critMode.isMode(CritMode.None) ? critCooldownSample : cooldownSample;
-		if (mc.player.getAttackCooldownProgress(0.5f) * 100 < needed)
+		if (mc.player.getAttackStrengthScale(0.5f) * 100 < needed)
 			return;
 
 		if (!reactionTimer.hasReached(reactionSample) || !attackTimer.hasReached(attackSample))
@@ -106,27 +106,27 @@ public final class TriggerBotV2 extends Module implements TickListener {
 	}
 
 	private boolean isCritical() {
-		return !mc.player.isOnGround() && !mc.player.hasVehicle() && !mc.player.isClimbing() && !mc.player.isTouchingWater()
-				&& !mc.player.hasStatusEffect(StatusEffects.BLINDNESS) && !mc.player.isGliding() && mc.player.fallDistance > 0;
+		return !mc.player.onGround() && !mc.player.isPassenger() && !mc.player.onClimbable() && !mc.player.isInWater()
+				&& !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isFallFlying() && mc.player.fallDistance > 0;
 	}
 
 	private boolean allowsTiming(boolean critical, double distance) {
 		if (critMode.isMode(CritMode.None) || distance < critRange.getMinValue() || distance > critRange.getMaxValue())
 			return true;
 
-		if (critOnSpace.getValue() && mc.options.jumpKey.isPressed() && mc.player.isOnGround())
+		if (critOnSpace.getValue() && mc.options.keyJump.isDown() && mc.player.onGround())
 			return false;
 
 		if (critical && !(critMode.isMode(CritMode.pCrit) && mc.player.isSprinting()))
 			return true;
 
 		// crit possible hi nahi: normal hit chalne do
-		return mc.player.isOnGround() || mc.player.isGliding() || mc.player.isTouchingWater() || mc.player.isClimbing()
-				|| (critOnSpace.getValue() && !mc.options.jumpKey.isPressed());
+		return mc.player.onGround() || mc.player.isFallFlying() || mc.player.isInWater() || mc.player.onClimbable()
+				|| (critOnSpace.getValue() && !mc.options.keyJump.isDown());
 	}
 
 	private boolean wouldSweep() {
-		return mc.player.isOnGround() && !mc.player.isSprinting() && mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
-				&& mc.player.getAttackCooldownProgress(0.5f) > 0.9f;
+		return mc.player.onGround() && !mc.player.isSprinting() && mc.player.getMainHandItem().is(ItemTags.SWORDS)
+				&& mc.player.getAttackStrengthScale(0.5f) > 0.9f;
 	}
 }

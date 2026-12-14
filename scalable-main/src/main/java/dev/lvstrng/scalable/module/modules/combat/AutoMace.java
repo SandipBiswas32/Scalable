@@ -8,12 +8,12 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Hand;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Echo ke Auto Mace ka port. Elytra prediction yahan simple wala hai. */
 public final class AutoMace extends Module implements TickListener, HudListener {
@@ -79,7 +79,7 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.world == null || mc.currentScreen != null || !mc.player.isAlive())
+		if (mc.player == null || mc.level == null || mc.screen != null || !mc.player.isAlive())
 			return;
 
 		if (equipSlot != -1) {
@@ -112,11 +112,11 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 		double seconds = Math.min((now - lastFrame) / 1.0e9, 0.1);
 		lastFrame = now;
 
-		if (!autoAim.getValue() || mc.player == null || mc.world == null || mc.currentScreen != null
-				|| mc.player.isGliding() || mc.player.isOnGround() || mc.player.getVelocity().y >= 0 || !isSmashReady())
+		if (!autoAim.getValue() || mc.player == null || mc.level == null || mc.screen != null
+				|| mc.player.isFallFlying() || mc.player.onGround() || mc.player.getDeltaMovement().y >= 0 || !isSmashReady())
 			return;
 
-		if (!mc.player.getMainHandStack().isOf(Items.MACE)
+		if (!mc.player.getMainHandItem().is(Items.MACE)
 				&& !(workWithMaceSwap.getValue() && CombatUtils.findHotbar(Items.MACE) != -1))
 			return;
 
@@ -128,11 +128,11 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 	}
 
 	private boolean isSmashReady() {
-		return !mc.player.isGliding() && !mc.player.isOnGround() && mc.player.fallDistance > fallDistance.getValue();
+		return !mc.player.isFallFlying() && !mc.player.onGround() && mc.player.fallDistance > fallDistance.getValue();
 	}
 
 	private boolean canUseMace(LivingEntity target) {
-		if (mc.player.getMainHandStack().isOf(Items.MACE))
+		if (mc.player.getMainHandItem().is(Items.MACE))
 			return true;
 
 		MaceSwap swap = Scalable.INSTANCE.getModuleManager().getModule(MaceSwap.class);
@@ -142,9 +142,9 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 	// ---------------------------------------------------------------- elytra
 
 	private void handleElytra() {
-		boolean wearingElytra = mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+		boolean wearingElytra = mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
 
-		if (mc.player.isGliding() && wearingElytra) {
+		if (mc.player.isFallFlying() && wearingElytra) {
 			int chestplate = findChestplate();
 			if (chestplate != -1 && CombatUtils.findHotbar(Items.MACE) != -1 && canReachTarget()) {
 				startEquip(chestplate);
@@ -162,8 +162,8 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 			return;
 		}
 
-		boolean landed = mc.player.isOnGround() || mc.player.isTouchingWater() || mc.player.isClimbing();
-		boolean bounced = smashed && mc.player.getVelocity().y > 0;
+		boolean landed = mc.player.onGround() || mc.player.isInWater() || mc.player.onClimbable();
+		boolean bounced = smashed && mc.player.getDeltaMovement().y > 0;
 
 		if (reEquipElytra.getValue() && (landed || bounced)) {
 			int elytra = CombatUtils.findHotbar(Items.ELYTRA);
@@ -174,12 +174,12 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 	}
 
 	private boolean canReachTarget() {
-		double speed = -mc.player.getVelocity().y;
+		double speed = -mc.player.getDeltaMovement().y;
 		if (speed <= 0)
 			return false;
 
-		for (LivingEntity e : mc.world.getEntitiesByClass(LivingEntity.class,
-				mc.player.getBoundingBox().expand(range.getValue(), 60, range.getValue()),
+		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class,
+				mc.player.getBoundingBox().inflate(range.getValue(), 60, range.getValue()),
 				x -> CombatUtils.isValidTarget(x, allEntities.getValue()))) {
 			double gap = mc.player.getY() - e.getBoundingBox().maxY;
 			double horizontal = Math.hypot(e.getX() - mc.player.getX(), e.getZ() - mc.player.getZ());
@@ -196,8 +196,8 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 
 	private int findChestplate() {
 		for (int i = 0; i < 9; i++) {
-			ItemStack stack = mc.player.getInventory().getStack(i);
-			if (Registries.ITEM.getId(stack.getItem()).getPath().endsWith("_chestplate"))
+			ItemStack stack = mc.player.getInventory().getItem(i);
+			if (BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("_chestplate"))
 				return i;
 		}
 		return -1;
@@ -213,7 +213,7 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 	private void finishEquip() {
 		equipTicks++;
 		if (equipTicks == 1)
-			mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+			mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
 		else if (equipTicks >= 3) {
 			InventoryUtils.setInvSlot(originalSlot);
 			equipSlot = -1;

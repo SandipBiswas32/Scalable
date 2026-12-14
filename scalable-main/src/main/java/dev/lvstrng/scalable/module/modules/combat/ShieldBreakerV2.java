@@ -16,19 +16,19 @@ import dev.lvstrng.scalable.utils.InventoryUtils;
 import dev.lvstrng.scalable.utils.MouseSimulation;
 import dev.lvstrng.scalable.utils.TimerUtils;
 import dev.lvstrng.scalable.utils.WorldUtils;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * Shield Breaker V2 - EchoClient ke ShieldBreaker ka port.
@@ -83,8 +83,8 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 	private final TimerUtils attackTimer = new TimerUtils();
 	private final TimerUtils switchTimer = new TimerUtils();
 
-	private PlayerEntity timedTarget;
-	private PlayerEntity stunTarget;
+	private Player timedTarget;
+	private Player stunTarget;
 	private int previousSlot = -1;
 	private int swapBackClock;
 	private int attackLockClock;
@@ -129,13 +129,13 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.world == null)
+		if (mc.player == null || mc.level == null)
 			return;
 
 		// apni shield ko dobara press hone se roko (jab tak user right click dabaye hai)
 		if (ownShieldReleased) {
 			if (isRightMouseDown())
-				mc.options.useKey.setPressed(false);
+				mc.options.keyUse.setDown(false);
 			else if (!swapPending)
 				ownShieldReleased = false;
 		}
@@ -155,15 +155,15 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 
 		// Stun: shield tootne ke agle tick par ek aur hit
 		if (stunTarget != null) {
-			PlayerEntity target = stunTarget;
+			Player target = stunTarget;
 			stunTarget = null;
 
-			if (target.isAlive() && mc.currentScreen == null
-					&& mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target)
+			if (target.isAlive() && mc.screen == null
+					&& mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == target)
 				WorldUtils.hitEntity(target, true);
 		}
 
-		if (mc.currentScreen != null) {
+		if (mc.screen != null) {
 			resetShieldAttackTiming();
 			return;
 		}
@@ -173,7 +173,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 	}
 
 	private void handleNormal() {
-		PlayerEntity target = findShieldTarget();
+		Player target = findShieldTarget();
 
 		if (target == null) {
 			resetShieldAttackTiming();
@@ -242,7 +242,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 		attack(target);
 	}
 
-	private void attack(PlayerEntity target) {
+	private void attack(Player target) {
 		WorldUtils.hitEntity(target, true);
 
 		attackDelayActive = true;
@@ -275,7 +275,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 
 			// Echo jaisa: swap back on ho to apni shield wapas utha lo (agar right click abhi bhi dabaya hai)
 			if (ownShieldReleased && isRightMouseDown() && holdsShield()) {
-				mc.options.useKey.setPressed(true);
+				mc.options.keyUse.setDown(true);
 				((MinecraftClientAccessor) mc).setItemUseCooldown(0);
 			}
 		}
@@ -294,7 +294,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 			case Item -> {
 				if (!returnItems.getValue().isBlank()) {
 					for (int i = 0; i < 9; i++) {
-						ItemStack stack = mc.player.getInventory().getStack(i);
+						ItemStack stack = mc.player.getInventory().getItem(i);
 						if (!stack.isEmpty() && itemInList(stack.getItem(), returnItems.getValue()))
 							return i;
 					}
@@ -315,7 +315,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 		if (mode.getMode() != Mode.Click)
 			return;
 
-		if (mc.player == null || mc.world == null || mc.currentScreen != null)
+		if (mc.player == null || mc.level == null || mc.screen != null)
 			return;
 
 		// apne simulated click ko ignore karo
@@ -325,10 +325,10 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 		if (!passesItemConditions() || swapPending)
 			return;
 
-		if (mc.player.isUsingItem() && mc.player.getActiveHand() == Hand.OFF_HAND)
+		if (mc.player.isUsingItem() && mc.player.getUsedItemHand() == InteractionHand.OFF_HAND)
 			return;
 
-		PlayerEntity target = findShieldTarget();
+		Player target = findShieldTarget();
 		if (target == null || getAttackCooldown() > 0 || target.hurtTime > latencyTicks())
 			return;
 
@@ -368,11 +368,11 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 
 	/** TriggerBot ke liye: crosshair par abhi shield se block karta player hai ya nahi (module on ho tab). */
 	public boolean hasShieldTarget() {
-		return isEnabled() && mc.player != null && mc.world != null && findShieldTarget() != null;
+		return isEnabled() && mc.player != null && mc.level != null && findShieldTarget() != null;
 	}
 
-	private PlayerEntity findShieldTarget() {
-		if (!(mc.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof PlayerEntity target))
+	private Player findShieldTarget() {
+		if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player target))
 			return null;
 
 		if (target == mc.player || !target.isAlive())
@@ -399,7 +399,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 		if (list == null || list.isBlank())
 			return true;
 
-		return itemInList(mc.player.getMainHandStack().getItem(), list);
+		return itemInList(mc.player.getMainHandItem().getItem(), list);
 	}
 
 	private boolean hotbarSlotAllowed() {
@@ -408,7 +408,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 	}
 
 	private static boolean itemInList(Item item, String list) {
-		String path = Registries.ITEM.getId(item).getPath();
+		String path = BuiltInRegistries.ITEM.getKey(item).getPath();
 
 		for (String entry : list.toLowerCase().split("[,;\\s]+")) {
 			if (entry.isEmpty())
@@ -461,26 +461,26 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 	}
 
 	private boolean holdsAxe() {
-		return WorldUtils.isAxe(mc.player.getMainHandStack());
+		return WorldUtils.isAxe(mc.player.getMainHandItem());
 	}
 
 	private boolean holdsShield() {
-		return mc.player.getMainHandStack().isOf(Items.SHIELD) || mc.player.getOffHandStack().isOf(Items.SHIELD);
+		return mc.player.getMainHandItem().is(Items.SHIELD) || mc.player.getOffhandItem().is(Items.SHIELD);
 	}
 
 	private boolean isBlockingSelf() {
-		return mc.player.isUsingItem() && mc.player.getActiveItem().isOf(Items.SHIELD);
+		return mc.player.isUsingItem() && mc.player.getUseItem().is(Items.SHIELD);
 	}
 
 	private void releaseOwnShield() {
-		mc.options.useKey.setPressed(false);
-		mc.interactionManager.stopUsingItem(mc.player);
+		mc.options.keyUse.setDown(false);
+		mc.gameMode.releaseUsingItem(mc.player);
 		ownShieldReleased = true;
 		unblockTickPending = true;
 	}
 
 	private boolean isRightMouseDown() {
-		return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+		return GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
 	}
 
 	private int getAttackCooldown() {
@@ -488,10 +488,10 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 	}
 
 	private int latencyTicks() {
-		if (mc.getNetworkHandler() == null || mc.player == null)
+		if (mc.getConnection() == null || mc.player == null)
 			return 0;
 
-		var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+		var entry = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 		return entry == null ? 0 : Math.min(entry.getLatency() / 50, 10);
 	}
 

@@ -1,16 +1,16 @@
 package dev.lvstrng.scalable.gui;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 
 import javax.imageio.ImageIO;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -75,7 +75,7 @@ public final class Gfx {
 			Pending p = it.next();
 			if (frame - p.frame < DESTROY_DELAY) continue;
 			try {
-				MinecraftClient.getInstance().getTextureManager().destroyTexture(p.id);
+				Minecraft.getInstance().getTextureManager().release(p.id);
 			} catch (Throwable ignored) {
 			}
 			it.remove();
@@ -105,8 +105,8 @@ public final class Gfx {
 			LinearTexture texture = new LinearTexture(() -> "scalable_gfx_" + index, NativeImage.read(data));
 			texture.upload();
 
-			Identifier id = Identifier.of("scalable", "gfx/" + index);
-			MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
+			Identifier id = Identifier.fromNamespaceAndPath("scalable", "gfx/" + index);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
 			return new Tex(id, img.getWidth(), img.getHeight(), pad, baseOff);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -170,23 +170,23 @@ public final class Gfx {
 	/* -------------------------------------------------------------- drawing */
 
 	/** Draws the whole texture with its top-left corner at (x, y). One pixel of texture = one pixel on screen. */
-	public static void draw(DrawContext ctx, Tex t, int x, int y, int color) {
+	public static void draw(GuiGraphics ctx, Tex t, int x, int y, int color) {
 		if (t == null) return;
-		ctx.drawTexture(RenderPipelines.GUI_TEXTURED, t.id, x, y, 0f, 0f, t.w, t.h, t.w, t.h, color);
+		ctx.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, 0f, 0f, t.w, t.h, t.w, t.h, color);
 	}
 
 	/**
 	 * Draws one quadrant of a disc / ring texture (qx, qy = 0 or 1) as a corner of size r x r at (x, y).
 	 */
-	public static void corner(DrawContext ctx, Tex t, int qx, int qy, int r, int x, int y, int color) {
+	public static void corner(GuiGraphics ctx, Tex t, int qx, int qy, int r, int x, int y, int color) {
 		if (t == null || r <= 0) return;
-		ctx.drawTexture(RenderPipelines.GUI_TEXTURED, t.id, x, y, (float) (qx * r), (float) (qy * r), r, r, r * 2, r * 2, color);
+		ctx.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, (float) (qx * r), (float) (qy * r), r, r, r * 2, r * 2, color);
 	}
 
-	private static final class LinearTexture extends NativeImageBackedTexture {
+	private static final class LinearTexture extends DynamicTexture {
 		private LinearTexture(java.util.function.Supplier<String> label, NativeImage image) {
 			super(label, image);
-			this.sampler = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
+			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		}
 	}
 }

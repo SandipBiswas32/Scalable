@@ -10,8 +10,8 @@ import dev.lvstrng.scalable.module.setting.MinMaxSetting;
 import dev.lvstrng.scalable.module.setting.ModeSetting;
 import dev.lvstrng.scalable.module.setting.NumberSetting;
 import dev.lvstrng.scalable.utils.EncryptedString;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.network.packet.s2c.play.OpenScreenS2CPacket;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import org.lwjgl.glfw.GLFW;
 
 public final class ClickGUI extends Module implements PacketReceiveListener {
@@ -53,11 +53,11 @@ public final class ClickGUI extends Module implements PacketReceiveListener {
 	@Override
 	public void onEnable() {
 		eventManager.add(PacketReceiveListener.class, this);
-		Scalable.INSTANCE.previousScreen = mc.currentScreen;
+		Scalable.INSTANCE.previousScreen = mc.screen;
 
 		if (Scalable.INSTANCE.clickGui != null) {
-			mc.setScreenAndRender(Scalable.INSTANCE.clickGui);
-		} else if (mc.currentScreen instanceof InventoryScreen) {
+			mc.setScreenAndShow(Scalable.INSTANCE.clickGui);
+		} else if (mc.screen instanceof InventoryScreen) {
 			Scalable.INSTANCE.guiInitialized = true;
 		}
 
@@ -68,11 +68,11 @@ public final class ClickGUI extends Module implements PacketReceiveListener {
 	public void onDisable() {
 		eventManager.remove(PacketReceiveListener.class, this);
 
-		if (mc.currentScreen instanceof ClickGui) {
-			Scalable.INSTANCE.clickGui.close();
-			mc.setScreenAndRender(Scalable.INSTANCE.previousScreen);
+		if (mc.screen instanceof ClickGui) {
+			Scalable.INSTANCE.clickGui.onClose();
+			mc.setScreenAndShow(Scalable.INSTANCE.previousScreen);
 			Scalable.INSTANCE.clickGui.onGuiClose();
-		} else if (mc.currentScreen instanceof InventoryScreen) {
+		} else if (mc.screen instanceof InventoryScreen) {
 			Scalable.INSTANCE.guiInitialized = false;
 		}
 
@@ -83,7 +83,7 @@ public final class ClickGUI extends Module implements PacketReceiveListener {
 	@Override
 	public void onPacketReceive(PacketReceiveEvent event) {
 		if (Scalable.INSTANCE.guiInitialized) {
-			if (event.packet instanceof OpenScreenS2CPacket) {
+			if (event.packet instanceof ClientboundOpenScreenPacket) {
 				if (preventClose.getValue())
 					event.cancel();
 			}

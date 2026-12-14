@@ -4,8 +4,8 @@ import dev.lvstrng.scalable.gui.Draw;
 import dev.lvstrng.scalable.gui.Theme;
 import dev.lvstrng.scalable.gui.Widgets;
 import dev.lvstrng.scalable.module.setting.StringSetting;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.CharInput;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
 import org.lwjgl.glfw.GLFW;
 
 /** Inline text field. */
@@ -99,11 +99,11 @@ public final class StringRow extends SettingRow {
 
 		boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
 		if (ctrl && keyCode == GLFW.GLFW_KEY_V) {
-			setting.setValue(setting.getValue() + MinecraftClient.getInstance().keyboard.getClipboard());
+			setting.setValue(setting.getValue() + Minecraft.getInstance().keyboardHandler.getClipboard());
 			return true;
 		}
 		if (ctrl && keyCode == GLFW.GLFW_KEY_C) {
-			MinecraftClient.getInstance().keyboard.setClipboard(setting.getValue());
+			Minecraft.getInstance().keyboardHandler.setClipboard(setting.getValue());
 			return true;
 		}
 
@@ -111,9 +111,9 @@ public final class StringRow extends SettingRow {
 	}
 
 	@Override
-	public boolean charTyped(CharInput input) {
-		if (!editing || !input.isValidChar()) return false;
-		setting.setValue(setting.getValue() + input.asString());
+	public boolean charTyped(CharacterEvent input) {
+		if (!editing || !input.isAllowedChatCharacter()) return false;
+		setting.setValue(setting.getValue() + input.codepointAsString());
 		return true;
 	}
 

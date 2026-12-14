@@ -4,7 +4,7 @@ import dev.lvstrng.scalable.gui.Draw;
 import dev.lvstrng.scalable.gui.Theme;
 import dev.lvstrng.scalable.gui.Widgets;
 import dev.lvstrng.scalable.module.setting.Setting;
-import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.CharacterEvent;
 
 /** Base class of every row in the settings panel. Positions are assigned by the panel every frame. */
 public abstract class SettingRow {
@@ -53,7 +53,7 @@ public abstract class SettingRow {
 		return false;
 	}
 
-	public boolean charTyped(CharInput input) {
+	public boolean charTyped(CharacterEvent input) {
 		return false;
 	}
 

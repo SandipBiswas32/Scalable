@@ -1,9 +1,8 @@
 package dev.lvstrng.scalable.event.events;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.lvstrng.scalable.event.Event;
 import dev.lvstrng.scalable.event.Listener;
-import net.minecraft.client.util.Window;
-
 import java.util.ArrayList;
 
 public interface ResolutionListener extends Listener {

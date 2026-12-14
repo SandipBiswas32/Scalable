@@ -7,17 +7,17 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.modules.client.ClickGUI;
 import dev.lvstrng.scalable.utils.RenderUtils;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 import static dev.lvstrng.scalable.Scalable.mc;
 
@@ -63,7 +63,7 @@ public final class ClickGui extends Screen {
 	private List<ModuleCard> visible = List.of();
 
 	public ClickGui() {
-		super(Text.empty());
+		super(Component.empty());
 
 		for (Module module : Scalable.INSTANCE.getModuleManager().getModules())
 			cards.add(new ModuleCard(module));
@@ -72,12 +72,12 @@ public final class ClickGui extends Screen {
 	/* ------------------------------------------------------------ geometry */
 
 	private float ux(double screenCoord) {
-		return (float) (screenCoord * mc.getWindow().getScaleFactor() / Draw.s);
+		return (float) (screenCoord * mc.getWindow().getGuiScale() / Draw.s);
 	}
 
 	private void layout() {
-		int fbW = mc.getWindow().getFramebufferWidth();
-		int fbH = mc.getWindow().getFramebufferHeight();
+		int fbW = mc.getWindow().getWidth();
+		int fbH = mc.getWindow().getHeight();
 
 		Draw.s = Theme.clamp(Math.min(fbW / 1750f, fbH / 980f), 0.5f, 1.35f);
 		float uw = fbW / Draw.s, uh = fbH / Draw.s;
@@ -133,7 +133,7 @@ public final class ClickGui extends Screen {
 
 	private String userName() {
 		try {
-			return mc.getSession().getUsername();
+			return mc.getUser().getName();
 		} catch (Throwable t) {
 			return "Player";
 		}
@@ -142,8 +142,8 @@ public final class ClickGui extends Screen {
 	/* -------------------------------------------------------------- render */
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		if (mc.currentScreen != this) return;
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		if (mc.screen != this) return;
 
 		long now = System.nanoTime();
 		float dt = Math.min(0.05f, (now - lastNano) / 1_000_000_000f);
@@ -156,7 +156,7 @@ public final class ClickGui extends Screen {
 		Gfx.beginFrame();
 		dimAlpha = Theme.approach(dimAlpha, ClickGUI.background.getValue() ? 200f : 0f, 10f);
 		if (dimAlpha > 1f)
-			context.fill(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight(), ((int) dimAlpha) << 24);
+			context.fill(0, 0, mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight(), ((int) dimAlpha) << 24);
 
 		RenderUtils.unscaledProjection(context);
 		try {
@@ -382,14 +382,14 @@ public final class ClickGui extends Screen {
 
 	@Override
 	protected void setInitialFocus() {
-		if (client == null) {
+		if (minecraft == null) {
 			return;
 		}
 		super.setInitialFocus();
 	}
 
 	@Override
-	public boolean mouseClicked(Click click, boolean doubled) {
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		float mx = ux(click.x());
 		float my = ux(click.y());
 		int button = click.button();
@@ -450,13 +450,13 @@ public final class ClickGui extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(Click click, double deltaX, double deltaY) {
+	public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
 		float mx = ux(click.x());
 		float my = ux(click.y());
 
 		if (dragging) {
-			float uw = mc.getWindow().getFramebufferWidth() / Draw.s;
-			float uh = mc.getWindow().getFramebufferHeight() / Draw.s;
+			float uw = mc.getWindow().getWidth() / Draw.s;
+			float uh = mc.getWindow().getHeight() / Draw.s;
 			offX = (mx - dragDX) - (uw - PW) / 2f;
 			offY = (my - dragDY) - (uh - PH) / 2f;
 			return true;
@@ -467,7 +467,7 @@ public final class ClickGui extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(Click click) {
+	public boolean mouseReleased(MouseButtonEvent click) {
 		float mx = ux(click.x());
 		float my = ux(click.y());
 
@@ -493,7 +493,7 @@ public final class ClickGui extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyInput keyInput) {
+	public boolean keyPressed(KeyEvent keyInput) {
 		int key = keyInput.key();
 		int mods = keyInput.modifiers();
 
@@ -526,7 +526,7 @@ public final class ClickGui extends Screen {
 			}
 			boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
 			if (ctrl && key == GLFW.GLFW_KEY_V) {
-				query += mc.keyboard.getClipboard();
+				query += mc.keyboardHandler.getClipboard();
 				gridTarget = 0;
 				return true;
 			}
@@ -540,32 +540,32 @@ public final class ClickGui extends Screen {
 	}
 
 	@Override
-	public boolean charTyped(CharInput input) {
+	public boolean charTyped(CharacterEvent input) {
 		if (settings.isOpen())
 			return settings.charTyped(input) || super.charTyped(input);
 
-		if (!input.isValidChar()) return super.charTyped(input);
+		if (!input.isAllowedChatCharacter()) return super.charTyped(input);
 
 		// start typing anywhere = search
 		searchFocus = true;
-		query += input.asString();
+		query += input.codepointAsString();
 		gridTarget = 0;
 		return true;
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
 	@Override
-	public void close() {
+	public void onClose() {
 		Scalable.INSTANCE.getModuleManager().getModule(ClickGUI.class).setEnabledStatus(false);
 		onGuiClose();
 	}
 
 	public void onGuiClose() {
-		mc.setScreenAndRender(Scalable.INSTANCE.previousScreen);
+		mc.setScreenAndShow(Scalable.INSTANCE.previousScreen);
 
 		settings.reset();
 		searchFocus = false;

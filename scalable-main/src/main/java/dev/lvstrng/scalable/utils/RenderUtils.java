@@ -1,20 +1,5 @@
 package dev.lvstrng.scalable.utils;
 import dev.lvstrng.scalable.module.modules.client.ClickGUI;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
@@ -23,70 +8,86 @@ import org.lwjgl.opengl.GL13;
 
 import java.awt.*;
 import java.util.function.Consumer;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import static dev.lvstrng.scalable.Scalable.mc;
+
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 
 public final class RenderUtils {
 	public static boolean rendering3D = true;
 	private static int projectionDepth;
 
-	public static Vec3d getCameraPos() {
-		return mc.gameRenderer.getCamera().getCameraPos();
+	public static Vec3 getCameraPos() {
+		return mc.gameRenderer.getMainCamera().position();
 	}
 
 	public static float tickProgress() {
-		return mc.getRenderTickCounter().getTickProgress(true);
+		return mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 	}
 
 	public static float frameDelta() {
-		return mc.getRenderTickCounter().getDynamicDeltaTicks();
+		return mc.getDeltaTracker().getGameTimeDeltaTicks();
 	}
 
 	public static double deltaTime() {
-		return mc.getCurrentFps() > 0 ? (1.0000 / mc.getCurrentFps()) : 1;
+		return mc.getFps() > 0 ? (1.0000 / mc.getFps()) : 1;
 	}
 
 	public static float fast(float end, float start, float multiple) {
-		return (1 - MathHelper.clamp((float) (deltaTime() * multiple), 0, 1)) * end + MathHelper.clamp((float) (deltaTime() * multiple), 0, 1) * start;
+		return (1 - Mth.clamp((float) (deltaTime() * multiple), 0, 1)) * end + Mth.clamp((float) (deltaTime() * multiple), 0, 1) * start;
 	}
 
-	public static Vec3d getPlayerLookVec(PlayerEntity player) {
+	public static Vec3 getPlayerLookVec(Player player) {
 		float f = 0.017453292F;
 		float pi = 3.1415927F;
-		float f1 = MathHelper.cos(-player.getYaw() * f - pi);
-		float f2 = MathHelper.sin(-player.getYaw() * f - pi);
-		float f3 = -MathHelper.cos(-player.getPitch() * f);
-		float f4 = MathHelper.sin(-player.getPitch() * f);
-		return (new Vec3d((f2 * f3), f4, (f1 * f3))).normalize();
+		float f1 = Mth.cos(-player.getYRot() * f - pi);
+		float f2 = Mth.sin(-player.getYRot() * f - pi);
+		float f3 = -Mth.cos(-player.getXRot() * f);
+		float f4 = Mth.sin(-player.getXRot() * f);
+		return (new Vec3((f2 * f3), f4, (f1 * f3))).normalize();
 	}
 
-	public static void unscaledProjection(DrawContext context) {
+	public static void unscaledProjection(GuiGraphics context) {
 		if (projectionDepth++ == 0) {
-			float scaleFactor = (float) MinecraftClient.getInstance().getWindow().getScaleFactor();
-			context.getMatrices().pushMatrix();
-			context.getMatrices().scale(1.0F / scaleFactor, 1.0F / scaleFactor);
+			float scaleFactor = (float) Minecraft.getInstance().getWindow().getGuiScale();
+			context.pose().pushMatrix();
+			context.pose().scale(1.0F / scaleFactor, 1.0F / scaleFactor);
 		}
 		rendering3D = false;
 	}
 
-	public static void scaledProjection(DrawContext context) {
+	public static void scaledProjection(GuiGraphics context) {
 		if (projectionDepth == 0) {
 			rendering3D = true;
 			return;
 		}
 
 		if (--projectionDepth == 0) {
-			context.getMatrices().popMatrix();
+			context.pose().popMatrix();
 		}
 		rendering3D = true;
 	}
 
-	public static void drawLayer(RenderLayer layer, Consumer<VertexConsumer> runner) {
-		int bufferSize = Math.max(256, Math.min(layer.getExpectedBufferSize(), 8192));
-		try (BufferAllocator allocator = new BufferAllocator(bufferSize)) {
-			VertexConsumerProvider.Immediate immediate = VertexConsumerProvider.immediate(allocator);
+	public static void drawLayer(RenderType layer, Consumer<VertexConsumer> runner) {
+		int bufferSize = Math.max(256, Math.min(layer.bufferSize(), 8192));
+		try (ByteBufferBuilder allocator = new ByteBufferBuilder(bufferSize)) {
+			MultiBufferSource.BufferSource immediate = MultiBufferSource.immediate(allocator);
 			runner.accept(immediate.getBuffer(layer));
-			immediate.draw(layer);
+			immediate.endBatch(layer);
 		}
 	}
 
@@ -94,30 +95,30 @@ public final class RenderUtils {
 		float dx = x2 - x1;
 		float dy = y2 - y1;
 		float dz = z2 - z1;
-		float length = Math.max(0.0001F, MathHelper.sqrt(dx * dx + dy * dy + dz * dz));
+		float length = Math.max(0.0001F, Mth.sqrt(dx * dx + dy * dy + dz * dz));
 		float nx = dx / length;
 		float ny = dy / length;
 		float nz = dz / length;
 
-		buffer.vertex(matrix, x1, y1, z1).color(red, green, blue, alpha).normal(nx, ny, nz).lineWidth(lineWidth);
-		buffer.vertex(matrix, x2, y2, z2).color(red, green, blue, alpha).normal(nx, ny, nz).lineWidth(lineWidth);
+		buffer.addVertex(matrix, x1, y1, z1).setColor(red, green, blue, alpha).setNormal(nx, ny, nz).setLineWidth(lineWidth);
+		buffer.addVertex(matrix, x2, y2, z2).setColor(red, green, blue, alpha).setNormal(nx, ny, nz).setLineWidth(lineWidth);
 	}
 
 	private static void addQuad(VertexConsumer buffer, Matrix4f matrix, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, float red, float green, float blue, float alpha) {
-		buffer.vertex(matrix, x1, y1, z1).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x2, y2, z2).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x3, y3, z3).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x4, y4, z4).color(red, green, blue, alpha);
+		buffer.addVertex(matrix, x1, y1, z1).setColor(red, green, blue, alpha);
+		buffer.addVertex(matrix, x2, y2, z2).setColor(red, green, blue, alpha);
+		buffer.addVertex(matrix, x3, y3, z3).setColor(red, green, blue, alpha);
+		buffer.addVertex(matrix, x4, y4, z4).setColor(red, green, blue, alpha);
 	}
 
 	private static void addQuad(VertexConsumer buffer, Matrix3x2fc matrix, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, float red, float green, float blue, float alpha) {
-		buffer.vertex(matrix, x1, y1).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x2, y2).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x3, y3).color(red, green, blue, alpha);
-		buffer.vertex(matrix, x4, y4).color(red, green, blue, alpha);
+		buffer.addVertexWith2DPose(matrix, x1, y1).setColor(red, green, blue, alpha);
+		buffer.addVertexWith2DPose(matrix, x2, y2).setColor(red, green, blue, alpha);
+		buffer.addVertexWith2DPose(matrix, x3, y3).setColor(red, green, blue, alpha);
+		buffer.addVertexWith2DPose(matrix, x4, y4).setColor(red, green, blue, alpha);
 	}
 
-	public static void renderRoundedQuad(DrawContext context, Color color, double x, double y, double x2, double y2, double corner1, double corner2, double corner3, double corner4, double samples) {
+	public static void renderRoundedQuad(GuiGraphics context, Color color, double x, double y, double x2, double y2, double corner1, double corner2, double corner3, double corner4, double samples) {
 		int left = (int) Math.floor(Math.min(x, x2));
 		int top = (int) Math.floor(Math.min(y, y2));
 		int right = (int) Math.ceil(Math.max(x, x2));
@@ -142,12 +143,12 @@ public final class RenderUtils {
 		}
 	}
 
-	public static void renderRoundedQuad(DrawContext context, Color color, double x, double y, double x1, double y1, double rad, double samples) {
+	public static void renderRoundedQuad(GuiGraphics context, Color color, double x, double y, double x1, double y1, double rad, double samples) {
 		renderRoundedQuad(context, color, x, y, x1, y1, rad, rad, rad, rad, samples);
 	}
 
 	public static void renderRoundedOutlineInternal(Matrix3x2fc matrix, float cr, float cg, float cb, float ca, double fromX, double fromY, double toX, double toY, double radC1, double radC2, double radC3, double radC4, double width, double samples) {
-		drawLayer(RenderLayers.debugQuads(), buffer -> {
+		drawLayer(RenderTypes.debugQuads(), buffer -> {
 			double[][] map = new double[][]{
 					new double[]{toX - radC4, toY - radC4, radC4},
 					new double[]{toX - radC2, fromY + radC2, radC2},
@@ -191,19 +192,19 @@ public final class RenderUtils {
 	}
 
 	public static void setScissorRegion(int x, int y, int width, int height) {
-		Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+		Screen currentScreen = Minecraft.getInstance().screen;
 		int screenHeight;
 		if (currentScreen == null)
 			screenHeight = 0;
 		else
 			screenHeight = currentScreen.height - height;
 
-		double scaleFactor = MinecraftClient.getInstance().getWindow().getScaleFactor();
+		double scaleFactor = Minecraft.getInstance().getWindow().getGuiScale();
 		GL11.glScissor((int) (x * scaleFactor), (int) (screenHeight * scaleFactor), (int) ((width - x) * scaleFactor), (int) ((height - y) * scaleFactor));
 		GL11.glEnable(GL11.GL_SCISSOR_TEST);
 	}
 
-	public static void renderCircle(DrawContext context, Color color, double originX, double originY, double radius, int segments) {
+	public static void renderCircle(GuiGraphics context, Color color, double originX, double originY, double radius, int segments) {
 		int top = (int) Math.floor(originY - radius);
 		int bottom = (int) Math.ceil(originY + radius);
 		int packedColor = color.getRGB();
@@ -229,11 +230,11 @@ public final class RenderUtils {
 		float green = color.getGreen() / 255F;
 		float blue = color.getBlue() / 255F;
 
-		drawLayer(RenderLayers.debugQuads(), buffer ->
+		drawLayer(RenderTypes.debugQuads(), buffer ->
 				addQuad(buffer, matrixStack, f - 10, f2 - 10, f - 10, f2 + f4 + 20, f + f3 + 20, f2 + f4 + 20, f + f3 + 20, f2 - 10, red, green, blue, alpha));
 	}
 
-	public static void renderRoundedOutline(DrawContext poses, Color c, double fromX, double fromY, double toX, double toY, double rad1, double rad2, double rad3, double rad4, double width, double samples) {
+	public static void renderRoundedOutline(GuiGraphics poses, Color c, double fromX, double fromY, double toX, double toY, double rad1, double rad2, double rad3, double rad4, double width, double samples) {
 		int left = (int) Math.floor(Math.min(fromX, toX));
 		int top = (int) Math.floor(Math.min(fromY, toY));
 		int right = (int) Math.ceil(Math.max(fromX, toX));
@@ -288,14 +289,14 @@ public final class RenderUtils {
 		}
 	}
 
-	public static MatrixStack matrixFrom(double x, double y, double z) {
-		MatrixStack matrices = new MatrixStack();
+	public static PoseStack matrixFrom(double x, double y, double z) {
+		PoseStack matrices = new PoseStack();
 
-		Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+		Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+		matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+		matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
 
-		Vec3d cameraPos = camera.getCameraPos();
+		Vec3 cameraPos = camera.position();
 		matrices.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
 
 		return matrices;
@@ -311,15 +312,15 @@ public final class RenderUtils {
 		matrices.scale(0.5f, 0.5f);
 		matrices.translate(x, y);
 
-		drawLayer(RenderLayers.debugQuads(), buffer ->
+		drawLayer(RenderTypes.debugQuads(), buffer ->
 				addQuad(buffer, matrices, 0.0F, 0.0F, 0.0F, height, width, height, width, 0.0F, red, green, blue, alpha));
 
 		matrices.popMatrix();
 	}
 
 	public static void renderRoundedQuadInternal(Matrix3x2fc matrix, float cr, float cg, float cb, float ca, double fromX, double fromY, double toX, double toY, double corner1, double corner2, double corner3, double corner4, double samples) {
-		drawLayer(RenderLayers.debugTriangleFan(), buffer -> {
-			buffer.vertex(matrix, (float) ((fromX + toX) / 2.0), (float) ((fromY + toY) / 2.0)).color(cr, cg, cb, ca);
+		drawLayer(RenderTypes.debugTriangleFan(), buffer -> {
+			buffer.addVertexWith2DPose(matrix, (float) ((fromX + toX) / 2.0), (float) ((fromY + toY) / 2.0)).setColor(cr, cg, cb, ca);
 
 			double[][] map = new double[][]{
 					new double[]{toX - corner4, toY - corner4, corner4},
@@ -339,14 +340,14 @@ public final class RenderUtils {
 					float radians = (float) Math.toRadians(Math.min(angle, end));
 					float sin = (float) (Math.sin(radians) * radius);
 					float cos = (float) (Math.cos(radians) * radius);
-					buffer.vertex(matrix, (float) current[0] + sin, (float) current[1] + cos).color(cr, cg, cb, ca);
+					buffer.addVertexWith2DPose(matrix, (float) current[0] + sin, (float) current[1] + cos).setColor(cr, cg, cb, ca);
 				}
 			}
 
 			double[] current = map[0];
 			float sin = 0.0F;
 			float cos = (float) current[2];
-			buffer.vertex(matrix, (float) current[0] + sin, (float) current[1] + cos).color(cr, cg, cb, ca);
+			buffer.addVertexWith2DPose(matrix, (float) current[0] + sin, (float) current[1] + cos).setColor(cr, cg, cb, ca);
 		});
 	}
 
@@ -386,7 +387,7 @@ public final class RenderUtils {
 		return Math.max(0, (int) Math.ceil(radius - Math.sqrt(inside)));
 	}
 
-	private static void fillRow(DrawContext context, int left, int right, int y, int color) {
+	private static void fillRow(GuiGraphics context, int left, int right, int y, int color) {
 		if (right <= left) {
 			return;
 		}
@@ -394,15 +395,15 @@ public final class RenderUtils {
 		context.fill(left, y, right, y + 1, color);
 	}
 
-	public static void renderFilledBox(MatrixStack matrices, float f, float f2, float f3, float f4, float f5, float f6, Color color) {
+	public static void renderFilledBox(PoseStack matrices, float f, float f2, float f3, float f4, float f5, float f6, Color color) {
 		float red = color.getRed() / 255F;
 		float green = color.getGreen() / 255F;
 		float blue = color.getBlue() / 255F;
 		float alpha = color.getAlpha() / 255F;
-		Matrix4f matrix = matrices.peek().getPositionMatrix();
+		Matrix4f matrix = matrices.last().pose();
 
 		GL11.glDepthFunc(GL11.GL_ALWAYS);
-		drawLayer(RenderLayers.debugFilledBox(), buffer -> {
+		drawLayer(RenderTypes.debugFilledBox(), buffer -> {
 			addQuad(buffer, matrix, f, f2, f3, f4, f2, f3, f4, f2, f6, f, f2, f6, red, green, blue, alpha);
 			addQuad(buffer, matrix, f, f5, f3, f, f5, f6, f4, f5, f6, f4, f5, f3, red, green, blue, alpha);
 			addQuad(buffer, matrix, f, f2, f3, f, f5, f3, f4, f5, f3, f4, f2, f3, red, green, blue, alpha);
@@ -413,8 +414,8 @@ public final class RenderUtils {
 		GL11.glDepthFunc(GL11.GL_LEQUAL);
 	}
 
-	public static void renderBoxOutline(MatrixStack matrices, Box box, Color color, float lineWidth) {
-		Matrix4f matrix = matrices.peek().getPositionMatrix();
+	public static void renderBoxOutline(PoseStack matrices, AABB box, Color color, float lineWidth) {
+		Matrix4f matrix = matrices.last().pose();
 		float red = color.getRed() / 255F;
 		float green = color.getGreen() / 255F;
 		float blue = color.getBlue() / 255F;
@@ -427,7 +428,7 @@ public final class RenderUtils {
 		}
 
 		GL11.glDepthFunc(GL11.GL_ALWAYS);
-		drawLayer(RenderLayers.lines(), buffer -> {
+		drawLayer(RenderTypes.lines(), buffer -> {
 			float minX = (float) box.minX;
 			float minY = (float) box.minY;
 			float minZ = (float) box.minZ;
@@ -458,9 +459,9 @@ public final class RenderUtils {
 		}
 	}
 
-	public static void renderLine(MatrixStack matrices, Color color, Vec3d start, Vec3d end) {
-		matrices.push();
-		Matrix4f matrix = matrices.peek().getPositionMatrix();
+	public static void renderLine(PoseStack matrices, Color color, Vec3 start, Vec3 end) {
+		matrices.pushPose();
+		Matrix4f matrix = matrices.last().pose();
 		if (ClickGUI.antiAliasing.getValue()) {
 			GL11.glEnable(GL13.GL_MULTISAMPLE);
 			GL11.glEnable(GL11.GL_LINE_SMOOTH);
@@ -473,7 +474,7 @@ public final class RenderUtils {
 		float blue = color.getBlue() / 255f;
 		float alpha = color.getAlpha() / 255f;
 
-		drawLayer(RenderLayers.lines(), buffer -> emitLine(
+		drawLayer(RenderTypes.lines(), buffer -> emitLine(
 				buffer,
 				matrix,
 				(float) start.x,
@@ -494,7 +495,7 @@ public final class RenderUtils {
 			GL11.glDisable(GL11.GL_LINE_SMOOTH);
 			GL11.glDisable(GL13.GL_MULTISAMPLE);
 		}
-		matrices.pop();
+		matrices.popPose();
 	}
 
 }

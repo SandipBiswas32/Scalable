@@ -11,15 +11,18 @@ import dev.lvstrng.scalable.utils.EncryptedString;
 import dev.lvstrng.scalable.utils.MouseSimulation;
 import dev.lvstrng.scalable.utils.TimerUtils;
 import dev.lvstrng.scalable.utils.WorldUtils;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.Fluids;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.item.*;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.lwjgl.glfw.GLFW;
 
 public final class TriggerBot extends Module implements TickListener {
@@ -91,7 +94,7 @@ public final class TriggerBot extends Module implements TickListener {
 	@Override
 	public void onTick() {
 		try {
-			if (!inScreen.getValue() && mc.currentScreen != null)
+			if (!inScreen.getValue() && mc.screen != null)
 				return;
 
 			// Shield Breaker V2 on hai aur target shield se block kar raha hai: TriggerBot ruk jaye, shield breaker handle karega
@@ -99,35 +102,35 @@ public final class TriggerBot extends Module implements TickListener {
 			if (shieldBreaker != null && shieldBreaker.hasShieldTarget())
 				return;
 
-			ItemStack mainHandStack = mc.player.getMainHandStack();
+			ItemStack mainHandStack = mc.player.getMainHandItem();
 			Item item = mainHandStack.getItem();
 
 			// All Items off ho to sirf sword, axe, mace aur spear ke saath chalega
-			String itemPath = Registries.ITEM.getId(item).getPath();
+			String itemPath = BuiltInRegistries.ITEM.getKey(item).getPath();
 			if (!allItems.getValue() && !(itemPath.endsWith("_sword") || itemPath.endsWith("_axe") || itemPath.endsWith("_spear") || item == Items.MACE))
 				return;
 
-			if (onLeftClick.getValue() && GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS)
+			if (onLeftClick.getValue() && GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS)
 				return;
 
-			if (((mc.player.getOffHandStack().getItem().getComponents().contains(DataComponentTypes.FOOD) || mc.player.getOffHandStack().getItem() instanceof ShieldItem) && GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS) && !whileUse.getValue())
+			if (((mc.player.getOffhandItem().getItem().components().has(DataComponents.FOOD) || mc.player.getOffhandItem().getItem() instanceof ShieldItem) && GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS) && !whileUse.getValue())
 				return;
 			
-			if (!whileAscend.getValue() && ((!mc.player.isOnGround() && mc.player.getVelocity().y > 0) || (!mc.player.isOnGround() && mc.player.fallDistance <= 0.0F)))
+			if (!whileAscend.getValue() && ((!mc.player.onGround() && mc.player.getDeltaMovement().y > 0) || (!mc.player.onGround() && mc.player.fallDistance <= 0.0F)))
 				return;
 
 			if (!allItems.getValue() && (WorldUtils.isSword(mainHandStack) || WorldUtils.isAxe(mainHandStack))) {
 				if (WorldUtils.isSword(mainHandStack)) {
-					if (mc.crosshairTarget instanceof EntityHitResult hit) {
+					if (mc.hitResult instanceof EntityHitResult hit) {
 						Entity entity = hit.getEntity();
 
-						assert mc.player.getAttacking() != null;
-						if (sticky.getValue() && entity != mc.player.getAttacking())
+						assert mc.player.getLastHurtMob() != null;
+						if (sticky.getValue() && entity != mc.player.getLastHurtMob())
 							return;
 
-						if (entity instanceof PlayerEntity || (strayBypass.getValue() && entity instanceof ZombieEntity) || (allEntities.getValue() && entity != null)) {
+						if (entity instanceof Player || (strayBypass.getValue() && entity instanceof Zombie) || (allEntities.getValue() && entity != null)) {
 
-							if (entity instanceof PlayerEntity player) {
+							if (entity instanceof Player player) {
 								if (checkShield.getValue() && player.isBlocking() && !WorldUtils.isShieldFacingAway(player))
 									return;
 							}
@@ -137,7 +140,7 @@ public final class TriggerBot extends Module implements TickListener {
 
 							if (timer.delay(currentSwordDelay)) {
 								if (useShield.getValue()) {
-									if (mc.player.getOffHandStack().getItem() == Items.SHIELD && mc.player.isBlocking())
+									if (mc.player.getOffhandItem().getItem() == Items.SHIELD && mc.player.isBlocking())
 										MouseSimulation.mouseRelease(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
 								}
 
@@ -150,7 +153,7 @@ public final class TriggerBot extends Module implements TickListener {
 								timer.reset();
 							} else {
 								if (useShield.getValue()) {
-									if (mc.player.getOffHandStack().getItem() == Items.SHIELD) {
+									if (mc.player.getOffhandItem().getItem() == Items.SHIELD) {
 										int useFor = shieldTime.getValueInt();
 										MouseSimulation.mouseClick(GLFW.GLFW_MOUSE_BUTTON_RIGHT, useFor);
 									}
@@ -159,11 +162,11 @@ public final class TriggerBot extends Module implements TickListener {
 						}
 					}
 				} else if (WorldUtils.isAxe(mainHandStack)) {
-					if (mc.crosshairTarget instanceof EntityHitResult hit) {
+					if (mc.hitResult instanceof EntityHitResult hit) {
 						Entity entity = hit.getEntity();
 
-						if (entity instanceof PlayerEntity || (strayBypass.getValue() && entity instanceof ZombieEntity) || (allEntities.getValue() && entity != null)) {
-							if (entity instanceof PlayerEntity player) {
+						if (entity instanceof Player || (strayBypass.getValue() && entity instanceof Zombie) || (allEntities.getValue() && entity != null)) {
+							if (entity instanceof Player player) {
 								if (checkShield.getValue() && player.isBlocking() && !WorldUtils.isShieldFacingAway(player))
 									return;
 							}
@@ -181,7 +184,7 @@ public final class TriggerBot extends Module implements TickListener {
 								timer.reset();
 							} else {
 								if (useShield.getValue()) {
-									if (mc.player.getOffHandStack().getItem() == Items.SHIELD) {
+									if (mc.player.getOffhandItem().getItem() == Items.SHIELD) {
 										int useFor = shieldTime.getValueInt();
 										MouseSimulation.mouseClick(GLFW.GLFW_MOUSE_BUTTON_RIGHT, useFor);
 									}
@@ -191,15 +194,15 @@ public final class TriggerBot extends Module implements TickListener {
 					}
 				}
 			} else {
-				if (mc.crosshairTarget instanceof EntityHitResult entityHit && mc.crosshairTarget.getType() == HitResult.Type.ENTITY) {
+				if (mc.hitResult instanceof EntityHitResult entityHit && mc.hitResult.getType() == HitResult.Type.ENTITY) {
 					Entity entity = entityHit.getEntity();
 
-					assert mc.player.getAttacking() != null;
-					if (sticky.getValue() && entity != mc.player.getAttacking())
+					assert mc.player.getLastHurtMob() != null;
+					if (sticky.getValue() && entity != mc.player.getLastHurtMob())
 						return;
 
-					if (entity instanceof PlayerEntity || (strayBypass.getValue() && entity instanceof ZombieEntity) || (allEntities.getValue() && entity != null)) {
-						if (entity instanceof PlayerEntity player) {
+					if (entity instanceof Player || (strayBypass.getValue() && entity instanceof Zombie) || (allEntities.getValue() && entity != null)) {
+						if (entity instanceof Player player) {
 							if (checkShield.getValue() && player.isBlocking() && !WorldUtils.isShieldFacingAway(player))
 								return;
 						}
@@ -217,7 +220,7 @@ public final class TriggerBot extends Module implements TickListener {
 							timer.reset();
 						} else {
 							if (useShield.getValue()) {
-								if (mc.player.getOffHandStack().getItem() == Items.SHIELD) {
+								if (mc.player.getOffhandItem().getItem() == Items.SHIELD) {
 									int useFor = shieldTime.getValueInt();
 									MouseSimulation.mouseClick(GLFW.GLFW_MOUSE_BUTTON_RIGHT, useFor);
 								}

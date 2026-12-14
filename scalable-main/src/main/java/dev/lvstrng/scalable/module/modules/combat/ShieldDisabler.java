@@ -12,15 +12,15 @@ import dev.lvstrng.scalable.utils.EncryptedString;
 import dev.lvstrng.scalable.utils.InventoryUtils;
 import dev.lvstrng.scalable.utils.MouseSimulation;
 import dev.lvstrng.scalable.utils.WorldUtils;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.item.Items;
-import net.minecraft.util.hit.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
 
 public final class ShieldDisabler extends Module implements TickListener, AttackListener {
 	private final MinMaxSetting hitDelay = new MinMaxSetting(EncryptedString.of("Hit Delay"), 0, 20, 1, 0, 0);
@@ -35,7 +35,7 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 	int previousSlot, hitClock, switchClock, attackWindow, lockClock;
 	int stunClock, engagedClock;
 	boolean axeSelected, skipFight, pendingStun, engaged;
-	PlayerEntity stunTarget;
+	Player stunTarget;
 
 	public ShieldDisabler() {
 		super(EncryptedString.of("Shield Disabler"),
@@ -80,7 +80,7 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 		if (mc.player == null)
 			return;
 
-		PlayerEntity target = getBlockingTarget();
+		Player target = getBlockingTarget();
 
 		// Ek click se fight latch ho jaati hai, taaki delay ke dauraan click chhodne se kaam na ruke
 		if (target != null && !engaged) {
@@ -104,8 +104,8 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 		if (pendingStun) {
 			boolean stillOnTarget = stunTarget != null
 					&& stunTarget.isAlive()
-					&& mc.currentScreen == null
-					&& mc.crosshairTarget instanceof EntityHitResult hit
+					&& mc.screen == null
+					&& mc.hitResult instanceof EntityHitResult hit
 					&& hit.getEntity() == stunTarget;
 
 			if (!stillOnTarget) {
@@ -201,28 +201,28 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 	 * Target return karta hai agar user ne khud left click dabaya hai aur crosshair
 	 * ek aise player par hai jo shield se block kar raha hai. Warna null.
 	 */
-	private PlayerEntity getBlockingTarget() {
-		if (mc.currentScreen != null)
+	private Player getBlockingTarget() {
+		if (mc.screen != null)
 			return null;
 
 		// Sirf sword, axe ya spear haath mein ho tab fight shuru ho
-		if (!engaged && !isAllowedWeapon(mc.player.getMainHandStack().getItem()))
+		if (!engaged && !isAllowedWeapon(mc.player.getMainHandItem().getItem()))
 			return null;
 
 		// Click sirf fight shuru karne ke liye chahiye, uske baad hold karna zaroori nahi
 		if (!engaged && !isUserAttacking())
 			return null;
 
-		if (requireHoldAxe.getValue() && previousSlot == -1 && !(mc.player.getMainHandStack().getItem() instanceof AxeItem))
+		if (requireHoldAxe.getValue() && previousSlot == -1 && !(mc.player.getMainHandItem().getItem() instanceof AxeItem))
 			return null;
 
 		if (mc.player.isUsingItem())
 			return null;
 
-		if (!(mc.crosshairTarget instanceof EntityHitResult entityHit))
+		if (!(mc.hitResult instanceof EntityHitResult entityHit))
 			return null;
 
-		if (!(entityHit.getEntity() instanceof PlayerEntity player))
+		if (!(entityHit.getEntity() instanceof Player player))
 			return null;
 
 		if (WorldUtils.isShieldFacingAway(player))
@@ -241,12 +241,12 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 	 */
 	private boolean isUserAttacking() {
 		return attackWindow > 0
-				|| mc.options.attackKey.isPressed()
-				|| GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+				|| mc.options.keyAttack.isDown()
+				|| GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 	}
 
 	private boolean isAllowedWeapon(Item item) {
-		String path = Registries.ITEM.getId(item).getPath();
+		String path = BuiltInRegistries.ITEM.getKey(item).getPath();
 		return path.endsWith("_sword") || path.endsWith("_axe") || path.endsWith("_spear");
 	}
 

@@ -1,19 +1,18 @@
 package dev.lvstrng.scalable.event.events;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.lvstrng.scalable.event.Event;
 import dev.lvstrng.scalable.event.Listener;
-import net.minecraft.client.util.math.MatrixStack;
-
 import java.util.ArrayList;
 
 public interface GameRenderListener extends Listener {
 	void onGameRender(GameRenderEvent event);
 
 	class GameRenderEvent extends Event<GameRenderListener> {
-		public MatrixStack matrices;
+		public PoseStack matrices;
 		public float delta;
 
-		public GameRenderEvent(MatrixStack matrices, float delta) {
+		public GameRenderEvent(PoseStack matrices, float delta) {
 			this.matrices = matrices;
 			this.delta = delta;
 		}

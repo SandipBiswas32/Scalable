@@ -4,11 +4,11 @@ import dev.lvstrng.scalable.font.Fonts;
 import dev.lvstrng.scalable.module.modules.client.ClickGUI;
 import dev.lvstrng.scalable.utils.RenderUtils;
 import dev.lvstrng.scalable.utils.TextRenderer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import org.joml.Matrix3x2fStack;
 
 import java.awt.Color;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Tiny immediate-mode drawing layer for the GUI.
@@ -17,7 +17,7 @@ import java.awt.Color;
  * with {@link #s}, so the whole interface scales with the window size and stays crisp.
  */
 public final class Draw {
-	public static DrawContext ctx;
+	public static GuiGraphics ctx;
 	/** UI units -> framebuffer pixels. */
 	public static float s = 1f;
 	/** Global alpha multiplier (used for the open / close fades). */
@@ -190,11 +190,11 @@ public final class Draw {
 			return;
 		}
 
-		Matrix3x2fStack m = ctx.getMatrices();
+		Matrix3x2fStack m = ctx.pose();
 		m.pushMatrix();
 		m.translate(px(x), px(cy) - FONT_BOX_VANILLA * ts / 2f);
 		m.scale(ts * 2f, ts * 2f);
-		ctx.drawText(MinecraftClient.getInstance().textRenderer, str.toString(), 0, 0, color, false);
+		ctx.drawString(Minecraft.getInstance().font, str.toString(), 0, 0, color, false);
 		m.popMatrix();
 	}
 

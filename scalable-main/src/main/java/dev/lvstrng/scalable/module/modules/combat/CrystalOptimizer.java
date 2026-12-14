@@ -5,17 +5,17 @@ import dev.lvstrng.scalable.event.events.TickListener;
 import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.utils.EncryptedString;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.phys.EntityHitResult;
 
 /** Echo ke Crystal Optimizer ka port: hit kiya hua crystal client se turant hata deta hai. */
 public final class CrystalOptimizer extends Module implements TickListener, PacketSendListener {
-	private EndCrystalEntity tracked;
+	private EndCrystal tracked;
 
 	public CrystalOptimizer() {
 		super(EncryptedString.of("Crystal Optimizer"), EncryptedString.of("Optimizes crystal speeds"), -1, Category.COMBAT);
@@ -39,17 +39,17 @@ public final class CrystalOptimizer extends Module implements TickListener, Pack
 
 	@Override
 	public void onPacketSend(PacketSendEvent event) {
-		if (mc.player == null || !(event.packet instanceof PlayerInteractEntityC2SPacket)
-				|| !(mc.crosshairTarget instanceof EntityHitResult hit)
-				|| !(hit.getEntity() instanceof EndCrystalEntity crystal))
+		if (mc.player == null || !(event.packet instanceof ServerboundInteractPacket)
+				|| !(mc.hitResult instanceof EntityHitResult hit)
+				|| !(hit.getEntity() instanceof EndCrystal crystal))
 			return;
 
-		StatusEffectInstance weakness = mc.player.getStatusEffect(StatusEffects.WEAKNESS);
-		StatusEffectInstance strength = mc.player.getStatusEffect(StatusEffects.STRENGTH);
-		var held = mc.player.getMainHandStack();
+		MobEffectInstance weakness = mc.player.getEffect(MobEffects.WEAKNESS);
+		MobEffectInstance strength = mc.player.getEffect(MobEffects.STRENGTH);
+		var held = mc.player.getMainHandItem();
 
 		if (weakness == null || (strength != null && strength.getAmplifier() > weakness.getAmplifier())
-				|| held.isIn(ItemTags.SWORDS) || held.isIn(ItemTags.PICKAXES))
+				|| held.is(ItemTags.SWORDS) || held.is(ItemTags.PICKAXES))
 			tracked = crystal;
 	}
 
@@ -60,7 +60,7 @@ public final class CrystalOptimizer extends Module implements TickListener, Pack
 
 		if (!tracked.isRemoved()) {
 			tracked.setRemoved(Entity.RemovalReason.KILLED);
-			tracked.onRemoved();
+			tracked.onClientRemoval();
 		}
 		tracked = null;
 	}

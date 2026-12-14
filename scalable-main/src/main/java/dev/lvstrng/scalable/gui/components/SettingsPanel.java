@@ -6,13 +6,13 @@ import dev.lvstrng.scalable.gui.Widgets;
 import dev.lvstrng.scalable.gui.components.settings.*;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
-import net.minecraft.client.input.CharInput;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.input.CharacterEvent;
 
 /** Slide-in panel that shows every setting of one module. */
 public final class SettingsPanel {
@@ -259,7 +259,7 @@ public final class SettingsPanel {
 		return false;
 	}
 
-	public boolean charTyped(CharInput input) {
+	public boolean charTyped(CharacterEvent input) {
 		if (!open) return false;
 		for (SettingRow row : rows)
 			if (row.wantsKeyboard() && row.charTyped(input)) return true;

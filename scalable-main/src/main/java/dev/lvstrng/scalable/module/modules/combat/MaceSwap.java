@@ -6,15 +6,14 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.RegistryKey;
-
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /** Echo ke Mace Swap ka port. */
 public final class MaceSwap extends Module implements TickListener, AttackListener {
@@ -72,7 +71,7 @@ public final class MaceSwap extends Module implements TickListener, AttackListen
 
 	@Override
 	public void onAttack(AttackEvent event) {
-		if (event.isCancelled() || mc.player == null || mc.currentScreen != null)
+		if (event.isCancelled() || mc.player == null || mc.screen != null)
 			return;
 
 		LivingEntity target = CombatUtils.crosshairTarget(true);
@@ -112,7 +111,7 @@ public final class MaceSwap extends Module implements TickListener, AttackListen
 				slot = slots.get(ThreadLocalRandom.current().nextInt(slots.size()));
 		} else if (returnTo.isMode(ReturnTo.Item)) {
 			for (int i = 0; i < 9; i++) {
-				if (CombatUtils.itemInList(mc.player.getInventory().getStack(i).getItem(), returnItems.getValue())) {
+				if (CombatUtils.itemInList(mc.player.getInventory().getItem(i).getItem(), returnItems.getValue())) {
 					slot = i;
 					break;
 				}
@@ -144,11 +143,11 @@ public final class MaceSwap extends Module implements TickListener, AttackListen
 		return value >= range.getMinValue() && value <= range.getMaxValue();
 	}
 
-	private int bestMace(RegistryKey<Enchantment> enchantment) {
+	private int bestMace(ResourceKey<Enchantment> enchantment) {
 		int best = -1, bestLevel = 0;
 		for (int i = 0; i < 9; i++) {
-			ItemStack stack = mc.player.getInventory().getStack(i);
-			if (!stack.isOf(Items.MACE))
+			ItemStack stack = mc.player.getInventory().getItem(i);
+			if (!stack.is(Items.MACE))
 				continue;
 
 			int level = CombatUtils.enchantLevel(stack, enchantment);

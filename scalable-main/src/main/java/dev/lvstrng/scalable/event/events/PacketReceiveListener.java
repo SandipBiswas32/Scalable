@@ -2,9 +2,8 @@ package dev.lvstrng.scalable.event.events;
 
 import dev.lvstrng.scalable.event.CancellableEvent;
 import dev.lvstrng.scalable.event.Listener;
-import net.minecraft.network.packet.Packet;
-
 import java.util.ArrayList;
+import net.minecraft.network.protocol.Packet;
 
 
 public interface PacketReceiveListener extends Listener {

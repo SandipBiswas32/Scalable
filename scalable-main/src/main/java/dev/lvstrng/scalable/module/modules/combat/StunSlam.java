@@ -12,15 +12,15 @@ import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.BooleanSetting;
 import dev.lvstrng.scalable.module.setting.NumberSetting;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Axe hit on a shield, then mace hit, then back to the axe. */
 public final class StunSlam extends Module implements TickListener, PacketSendListener {
@@ -72,12 +72,12 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 	/** Every attack sends this packet: your own click, Trigger Bot, Shield Breaker, etc. */
 	@Override
 	public void onPacketSend(PacketSendEvent event) {
-		if (stage != Stage.IDLE || event.isCancelled() || mc.player == null || mc.currentScreen != null
-				|| !(event.packet instanceof PlayerInteractEntityC2SPacket packet) || !isAttack(packet))
+		if (stage != Stage.IDLE || event.isCancelled() || mc.player == null || mc.screen != null
+				|| !(event.packet instanceof ServerboundInteractPacket packet) || !isAttack(packet))
 			return;
 
-		if (!WorldUtils.isAxe(mc.player.getMainHandStack())
-				|| !(mc.crosshairTarget instanceof EntityHitResult hit)
+		if (!WorldUtils.isAxe(mc.player.getMainHandItem())
+				|| !(mc.hitResult instanceof EntityHitResult hit)
 				|| !(hit.getEntity() instanceof LivingEntity living) || !living.isAlive())
 			return;
 
@@ -95,7 +95,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 		target = living;
 		axeSlot = mc.player.getInventory().getSelectedSlot();
 		maceSlot = mace;
-		actAt = mc.player.age + swapDelay.getValueInt();
+		actAt = mc.player.tickCount + swapDelay.getValueInt();
 		stage = Stage.SWAP;
 		log("1. axe hit pakda");
 	}
@@ -106,16 +106,16 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 			return;
 
 		// respawn / world change: player.age starts again
-		if (mc.player == null || !mc.player.isAlive() || actAt - mc.player.age > 40) {
+		if (mc.player == null || !mc.player.isAlive() || actAt - mc.player.tickCount > 40) {
 			reset();
 			return;
 		}
 
-		if (mc.player.age < actAt)
+		if (mc.player.tickCount < actAt)
 			return;
 
 		if (stage == Stage.SWAP) {
-			if (mc.currentScreen != null || !target.isAlive()) {
+			if (mc.screen != null || !target.isAlive()) {
 				reset();
 				return;
 			}
@@ -123,7 +123,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 			InventoryUtils.setInvSlot(maceSlot);
 			log("2. mace pe swap");
 			stage = Stage.HIT;
-			actAt = mc.player.age + hitDelay.getValueInt();
+			actAt = mc.player.tickCount + hitDelay.getValueInt();
 
 			if (hitDelay.getValueInt() > 0)
 				return;
@@ -138,7 +138,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 			}
 
 			stage = Stage.BACK;
-			actAt = mc.player.age + switchBackDelay.getValueInt();
+			actAt = mc.player.tickCount + switchBackDelay.getValueInt();
 
 			if (switchBackDelay.getValueInt() > 0)
 				return;
@@ -149,24 +149,24 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 	}
 
 	private void hitWithMace() {
-		if (mc.currentScreen != null || !target.isAlive() || target.isRemoved()) {
+		if (mc.screen != null || !target.isAlive() || target.isRemoved()) {
 			log("3. hit cancel: menu khula ya target mar gaya");
 			return;
 		}
 
-		if (!mc.player.getInventory().getStack(maceSlot).isOf(Items.MACE)) {
+		if (!mc.player.getInventory().getItem(maceSlot).is(Items.MACE)) {
 			log("3. hit cancel: mace slot se hat gaya");
 			return;
 		}
 
 		if (aimCheck.getValue()) {
-			if (!(mc.crosshairTarget instanceof EntityHitResult hit) || hit.getEntity() != target) {
+			if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != target) {
 				log("3. hit cancel: crosshair target pe nahi");
 				return;
 			}
 		} else {
-			double reach = mc.player.getEntityInteractionRange();
-			if (target.getBoundingBox().squaredMagnitude(mc.player.getEyePos()) > reach * reach) {
+			double reach = mc.player.entityInteractionRange();
+			if (target.getBoundingBox().distanceToSqr(mc.player.getEyePosition()) > reach * reach) {
 				log("3. hit cancel: target reach se bahar");
 				return;
 			}
@@ -181,7 +181,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 
 	private void log(String message) {
 		if (debug.getValue() && mc.player != null)
-			mc.player.sendMessage(Text.literal("[StunSlam] " + message), false);
+			mc.player.displayClientMessage(Component.literal("[StunSlam] " + message), false);
 	}
 
 	private void restoreAxe() {
@@ -197,27 +197,27 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 
 	private int findMace() {
 		for (int i = 0; i < 9; i++) {
-			ItemStack stack = mc.player.getInventory().getStack(i);
-			if (stack.isOf(Items.MACE)
+			ItemStack stack = mc.player.getInventory().getItem(i);
+			if (stack.is(Items.MACE)
 					&& (!requireDensity.getValue() || CombatUtils.enchantLevel(stack, Enchantments.DENSITY) > 0))
 				return i;
 		}
 		return -1;
 	}
 
-	private static boolean isAttack(PlayerInteractEntityC2SPacket packet) {
+	private static boolean isAttack(ServerboundInteractPacket packet) {
 		boolean[] attack = {false};
-		packet.handle(new PlayerInteractEntityC2SPacket.Handler() {
+		packet.dispatch(new ServerboundInteractPacket.Handler() {
 			@Override
-			public void interact(Hand hand) {
+			public void onInteraction(InteractionHand hand) {
 			}
 
 			@Override
-			public void interactAt(Hand hand, Vec3d pos) {
+			public void onInteraction(InteractionHand hand, Vec3 pos) {
 			}
 
 			@Override
-			public void attack() {
+			public void onAttack() {
 				attack[0] = true;
 			}
 		});

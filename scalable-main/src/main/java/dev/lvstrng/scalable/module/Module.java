@@ -3,18 +3,16 @@ package dev.lvstrng.scalable.module;
 import dev.lvstrng.scalable.Scalable;
 import dev.lvstrng.scalable.event.EventManager;
 import dev.lvstrng.scalable.module.setting.Setting;
-
-import net.minecraft.client.MinecraftClient;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 public abstract class Module implements Serializable {
 	private final List<Setting<?>> settings = new ArrayList<>();
 	public final EventManager eventManager = Scalable.INSTANCE.eventManager;
-	protected MinecraftClient mc = MinecraftClient.getInstance();
+	protected Minecraft mc = Minecraft.getInstance();
 	private CharSequence name;
 	private CharSequence description;
 	private boolean enabled;

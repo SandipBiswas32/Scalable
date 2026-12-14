@@ -6,27 +6,27 @@ import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.module.setting.*;
 import dev.lvstrng.scalable.utils.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.village.Merchant;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class TriggerBotV3 extends Module implements TickListener {
 	public enum HitMode {Always, PrioritizeCrits, SprintHitCrit}
@@ -96,12 +96,12 @@ public final class TriggerBotV3 extends Module implements TickListener {
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.world == null || mc.interactionManager == null || !mc.player.isAlive() || mc.player.isSpectator())
+		if (mc.player == null || mc.level == null || mc.gameMode == null || !mc.player.isAlive() || mc.player.isSpectator())
 			return;
 
-		fallTicks = !mc.player.isOnGround() && mc.player.getVelocity().y < 0 ? fallTicks + 1 : 0;
+		fallTicks = !mc.player.onGround() && mc.player.getDeltaMovement().y < 0 ? fallTicks + 1 : 0;
 
-		if (focus != null && (!focus.isAlive() || focus.isRemoved() || focus.getEntityWorld() != mc.world || ++focusTicks > FOCUS_TIMEOUT))
+		if (focus != null && (!focus.isAlive() || focus.isRemoved() || focus.level() != mc.level || ++focusTicks > FOCUS_TIMEOUT))
 			focus = null;
 
 		if (pause > 0) {
@@ -109,7 +109,7 @@ public final class TriggerBotV3 extends Module implements TickListener {
 			return;
 		}
 
-		if ((mc.currentScreen != null && !attackInGui.getValue()) || (mc.player.isUsingItem() && !whenUsingHand.getValue()))
+		if ((mc.screen != null && !attackInGui.getValue()) || (mc.player.isUsingItem() && !whenUsingHand.getValue()))
 			return;
 
 		if (onlyWeapon.getValue() && !holdingWeapon())
@@ -122,18 +122,18 @@ public final class TriggerBotV3 extends Module implements TickListener {
 		if (focusMode.getValue() && focus != null && target != focus)
 			return;
 
-		boolean crystal = target instanceof EndCrystalEntity;
+		boolean crystal = target instanceof EndCrystal;
 		if (!crystal) {
 			if (!ignoreShield.getValue() && target instanceof LivingEntity living && CombatUtils.isShielding(living)
-					&& !WorldUtils.isAxe(mc.player.getMainHandStack()))
+					&& !WorldUtils.isAxe(mc.player.getMainHandItem()))
 				return;
 
-			if (mc.player.getAttackCooldownProgress(0.5f) * 100 < cooldownSample || !timingAllows())
+			if (mc.player.getAttackStrengthScale(0.5f) * 100 < cooldownSample || !timingAllows())
 				return;
 		}
 
 		if (!crystal && Math.random() * 100 < missChance.getValue()) {
-			mc.player.swingHand(Hand.MAIN_HAND);
+			mc.player.swing(InteractionHand.MAIN_HAND);
 			pause = MISS_PAUSE;
 			return;
 		}
@@ -156,35 +156,35 @@ public final class TriggerBotV3 extends Module implements TickListener {
 		// sprint ke saath crit nahi lagta, isliye hit ke waqt server pe sprint band
 		boolean resetSprint = !hitMode.isMode(HitMode.Always) && mc.player.isSprinting() && canCrit() && mc.player.fallDistance > 0;
 		if (resetSprint)
-			sendSprint(ClientCommandC2SPacket.Mode.STOP_SPRINTING);
+			sendSprint(ServerboundPlayerCommandPacket.Action.STOP_SPRINTING);
 
-		boolean aimed = mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target;
-		if (simulateClicks.getValue() && aimed && mc.currentScreen == null && !mc.player.isUsingItem())
+		boolean aimed = mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == target;
+		if (simulateClicks.getValue() && aimed && mc.screen == null && !mc.player.isUsingItem())
 			((MinecraftClientAccessor) mc).invokeDoAttack();
 		else
 			WorldUtils.hitEntity(target, true);
 
 		if (resetSprint)
-			sendSprint(ClientCommandC2SPacket.Mode.START_SPRINTING);
+			sendSprint(ServerboundPlayerCommandPacket.Action.START_SPRINTING);
 	}
 
-	private void sendSprint(ClientCommandC2SPacket.Mode command) {
-		mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(mc.player, command));
+	private void sendSprint(ServerboundPlayerCommandPacket.Action command) {
+		mc.player.connection.send(new ServerboundPlayerCommandPacket(mc.player, command));
 	}
 
 	private Entity findTarget() {
 		double range = reach.getValue();
 		if (range <= 0)
-			return mc.crosshairTarget instanceof EntityHitResult hit ? hit.getEntity() : null;
+			return mc.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
 
-		Vec3d start = mc.player.getCameraPosVec(1);
-		Vec3d look = mc.player.getRotationVec(1);
-		HitResult block = mc.player.raycast(range, 1, false);
-		double maxSquared = block.getType() == HitResult.Type.MISS ? range * range : block.getPos().squaredDistanceTo(start);
-		Vec3d end = start.add(look.multiply(range));
-		Box box = mc.player.getBoundingBox().stretch(look.multiply(range)).expand(1);
+		Vec3 start = mc.player.getEyePosition(1);
+		Vec3 look = mc.player.getViewVector(1);
+		HitResult block = mc.player.pick(range, 1, false);
+		double maxSquared = block.getType() == HitResult.Type.MISS ? range * range : block.getLocation().distanceToSqr(start);
+		Vec3 end = start.add(look.scale(range));
+		AABB box = mc.player.getBoundingBox().expandTowards(look.scale(range)).inflate(1);
 
-		EntityHitResult hit = ProjectileUtil.raycast(mc.player, start, end, box, e -> !e.isSpectator() && e.canHit(), maxSquared);
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(mc.player, start, end, box, e -> !e.isSpectator() && e.isPickable(), maxSquared);
 		return hit != null ? hit.getEntity() : null;
 	}
 
@@ -192,36 +192,36 @@ public final class TriggerBotV3 extends Module implements TickListener {
 		if (e == mc.player || !e.isAlive() || e.isRemoved() || e.isSpectator())
 			return false;
 
-		if (e instanceof EndCrystalEntity)
+		if (e instanceof EndCrystal)
 			return crystals.getValue();
 
-		if (antiZombie.getValue() && (e.isInvisible() || (e instanceof PlayerEntity
-				&& mc.getNetworkHandler() != null && mc.getNetworkHandler().getPlayerListEntry(e.getUuid()) == null)))
+		if (antiZombie.getValue() && (e.isInvisible() || (e instanceof Player
+				&& mc.getConnection() != null && mc.getConnection().getPlayerInfo(e.getUUID()) == null)))
 			return false;
 
-		if (e instanceof PlayerEntity)
+		if (e instanceof Player)
 			return players.getValue();
-		if (e instanceof ArmorStandEntity)
+		if (e instanceof ArmorStand)
 			return armorStands.getValue();
 		if (e instanceof Merchant)
 			return villagers.getValue();
-		if (e instanceof Monster)
+		if (e instanceof Enemy)
 			return mobs.getValue();
-		if (e instanceof AnimalEntity)
+		if (e instanceof Animal)
 			return animals.getValue();
 
 		return others.getValue();
 	}
 
 	private boolean holdingWeapon() {
-		ItemStack stack = mc.player.getMainHandStack();
-		return WorldUtils.isWeapon(stack) || stack.isOf(Items.MACE) || stack.isOf(Items.TRIDENT)
-				|| stack.isIn(TagKey.of(RegistryKeys.ITEM, Identifier.ofVanilla("spears")));
+		ItemStack stack = mc.player.getMainHandItem();
+		return WorldUtils.isWeapon(stack) || stack.is(Items.MACE) || stack.is(Items.TRIDENT)
+				|| stack.is(TagKey.create(Registries.ITEM, Identifier.withDefaultNamespace("spears")));
 	}
 
 	private boolean canCrit() {
-		return !mc.player.isOnGround() && !mc.player.hasVehicle() && !mc.player.isClimbing() && !mc.player.isTouchingWater()
-				&& !mc.player.hasStatusEffect(StatusEffects.BLINDNESS) && !mc.player.isGliding() && !mc.player.getAbilities().flying;
+		return !mc.player.onGround() && !mc.player.isPassenger() && !mc.player.onClimbable() && !mc.player.isInWater()
+				&& !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isFallFlying() && !mc.player.getAbilities().flying;
 	}
 
 	private boolean timingAllows() {
@@ -234,7 +234,7 @@ public final class TriggerBotV3 extends Module implements TickListener {
 			return crit || !canCrit(); // hawa mein ho to girne ka wait
 
 		// SprintHitCrit
-		return crit || (mc.player.isOnGround() && mc.player.isSprinting());
+		return crit || (mc.player.onGround() && mc.player.isSprinting());
 	}
 
 	private void sampleCooldown() {
