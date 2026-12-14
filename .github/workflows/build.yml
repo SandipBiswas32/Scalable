@@ -1,28 +1,23 @@
-name: Migrate mappings
-on: [push]
-permissions:
-  contents: write
+name: Build mod
+on: [push, workflow_dispatch]
 jobs:
-  migrate:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
-      - name: Migrate Yarn to Mojang names
+          java-version: 25
+      - name: Build
         working-directory: scalable-main
         run: |
           chmod +x gradlew
-          ./gradlew migrateMappings --mappings "net.minecraft:mappings:1.21.11" --stacktrace
-          ls -R remappedSrc | head -50
-          cp -r remappedSrc/. src/main/java/
-          rm -rf remappedSrc
-      - name: Commit result
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scalable-main/src
-          git commit -m "Migrate sources from Yarn to Mojang mappings"
-          git push
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: scalable-main/build/libs/*.jar
+      - name: Show Minecraft signatures asked for in probe.txt
+        if: always()
+        run: bash .github/probe.sh
