@@ -50,7 +50,7 @@ public final class TextRenderer {
 		matrices.pushMatrix();
 
 		matrices.scale(2f, 2f);
-		context.drawString(mc.font, string.toString(), x / 2, y / 2, color, false);
+		context.text(mc.font, string.toString(), x / 2, y / 2, color, false);
 
 		matrices.popMatrix();
 	}
@@ -60,7 +60,7 @@ public final class TextRenderer {
 		matrices.pushMatrix();
 
 		matrices.scale(3f, 3f);
-		context.drawString(mc.font, string.toString(), x / 3, y / 3, color, false);
+		context.text(mc.font, string.toString(), x / 3, y / 3, color, false);
 
 		matrices.popMatrix();
 	}
@@ -70,7 +70,7 @@ public final class TextRenderer {
 		matrices.pushMatrix();
 
 		matrices.scale(2f, 2f);
-		context.drawString(mc.font, string.toString(), (x / 2) - (mc.font.width(string.toString()) / 2), y / 2, color, false);
+		context.text(mc.font, string.toString(), (x / 2) - (mc.font.width(string.toString()) / 2), y / 2, color, false);
 
 		matrices.popMatrix();
 	}

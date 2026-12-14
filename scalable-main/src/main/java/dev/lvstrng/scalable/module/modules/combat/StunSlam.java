@@ -13,14 +13,12 @@ import dev.lvstrng.scalable.module.setting.BooleanSetting;
 import dev.lvstrng.scalable.module.setting.NumberSetting;
 import dev.lvstrng.scalable.utils.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** Axe hit on a shield, then mace hit, then back to the axe. */
 public final class StunSlam extends Module implements TickListener, PacketSendListener {
@@ -72,8 +70,8 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 	/** Every attack sends this packet: your own click, Trigger Bot, Shield Breaker, etc. */
 	@Override
 	public void onPacketSend(PacketSendEvent event) {
-		if (stage != Stage.IDLE || event.isCancelled() || mc.player == null || mc.screen != null
-				|| !(event.packet instanceof ServerboundInteractPacket packet) || !isAttack(packet))
+		if (stage != Stage.IDLE || event.isCancelled() || mc.player == null || mc.gui.screen() != null
+				|| !(event.packet instanceof ServerboundAttackPacket))
 			return;
 
 		if (!WorldUtils.isAxe(mc.player.getMainHandItem())
@@ -115,7 +113,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 			return;
 
 		if (stage == Stage.SWAP) {
-			if (mc.screen != null || !target.isAlive()) {
+			if (mc.gui.screen() != null || !target.isAlive()) {
 				reset();
 				return;
 			}
@@ -149,7 +147,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 	}
 
 	private void hitWithMace() {
-		if (mc.screen != null || !target.isAlive() || target.isRemoved()) {
+		if (mc.gui.screen() != null || !target.isAlive() || target.isRemoved()) {
 			log("3. hit cancel: menu khula ya target mar gaya");
 			return;
 		}
@@ -181,7 +179,7 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 
 	private void log(String message) {
 		if (debug.getValue() && mc.player != null)
-			mc.player.displayClientMessage(Component.literal("[StunSlam] " + message), false);
+			mc.player.sendSystemMessage(Component.literal("[StunSlam] " + message));
 	}
 
 	private void restoreAxe() {
@@ -203,24 +201,5 @@ public final class StunSlam extends Module implements TickListener, PacketSendLi
 				return i;
 		}
 		return -1;
-	}
-
-	private static boolean isAttack(ServerboundInteractPacket packet) {
-		boolean[] attack = {false};
-		packet.dispatch(new ServerboundInteractPacket.Handler() {
-			@Override
-			public void onInteraction(InteractionHand hand) {
-			}
-
-			@Override
-			public void onInteraction(InteractionHand hand, Vec3 pos) {
-			}
-
-			@Override
-			public void onAttack() {
-				attack[0] = true;
-			}
-		});
-		return attack[0];
 	}
 }

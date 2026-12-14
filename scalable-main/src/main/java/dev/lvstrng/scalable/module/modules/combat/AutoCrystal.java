@@ -70,7 +70,7 @@ public final class AutoCrystal extends Module implements TickListener, ItemUseLi
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.level == null || mc.screen != null)
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null)
 			return;
 
 		if (placeWait > 0) placeWait--;

@@ -5,7 +5,7 @@ import dev.lvstrng.scalable.event.events.TickListener;
 import dev.lvstrng.scalable.module.Category;
 import dev.lvstrng.scalable.module.Module;
 import dev.lvstrng.scalable.utils.EncryptedString;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -39,7 +39,7 @@ public final class CrystalOptimizer extends Module implements TickListener, Pack
 
 	@Override
 	public void onPacketSend(PacketSendEvent event) {
-		if (mc.player == null || !(event.packet instanceof ServerboundInteractPacket)
+		if (mc.player == null || !(event.packet instanceof ServerboundAttackPacket)
 				|| !(mc.hitResult instanceof EntityHitResult hit)
 				|| !(hit.getEntity() instanceof EndCrystal crystal))
 			return;

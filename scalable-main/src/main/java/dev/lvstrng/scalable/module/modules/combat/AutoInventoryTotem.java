@@ -66,9 +66,9 @@ public final class AutoInventoryTotem extends Module implements TickListener {
 	@Override
 	public void onTick() {
 		if (shouldOpenScreen() && autoOpen.getValue())
-			mc.setScreen(new FakeInvScreen(mc.player));
+			mc.gui.setScreen(new FakeInvScreen(mc.player));
 
-		if (!(mc.screen instanceof InventoryScreen || mc.screen instanceof FakeInvScreen)) {
+		if (!(mc.gui.screen() instanceof InventoryScreen || mc.gui.screen() instanceof FakeInvScreen)) {
 			clock = -1;
 			closeClock = -1;
 			return;
@@ -93,7 +93,7 @@ public final class AutoInventoryTotem extends Module implements TickListener {
 				int slot = mode.isMode(Mode.Blatant) ? InventoryUtils.findTotemSlot() : InventoryUtils.findRandomTotemSlot();
 
 				if (slot != -1) {
-					mc.gameMode.handleInventoryMouseClick(((InventoryScreen) mc.screen).getMenu().containerId, slot, 40, ContainerInput.SWAP, mc.player);
+					mc.gameMode.handleContainerInput(((InventoryScreen) mc.gui.screen()).getMenu().containerId, slot, 40, ContainerInput.SWAP, mc.player);
 					return;
 				}
 			}
@@ -104,7 +104,7 @@ public final class AutoInventoryTotem extends Module implements TickListener {
 					int slot = mode.isMode(Mode.Blatant) ? InventoryUtils.findTotemSlot() : InventoryUtils.findRandomTotemSlot();
 
 					if (slot != -1) {
-						mc.gameMode.handleInventoryMouseClick(((InventoryScreen) mc.screen).getMenu().containerId, slot, inventory.getSelectedSlot(), ContainerInput.SWAP, mc.player);
+						mc.gameMode.handleContainerInput(((InventoryScreen) mc.gui.screen()).getMenu().containerId, slot, inventory.getSelectedSlot(), ContainerInput.SWAP, mc.player);
 						return;
 					}
 				}
@@ -117,7 +117,7 @@ public final class AutoInventoryTotem extends Module implements TickListener {
 					return;
 				}
 
-				mc.screen.onClose();
+				mc.gui.screen().onClose();
 				closeClock = stayOpenFor.getValueInt();
 			}
 		}
@@ -125,14 +125,14 @@ public final class AutoInventoryTotem extends Module implements TickListener {
 
 	public boolean shouldCloseScreen() {
 		if(hotbar.getValue())
-			return (mc.player.getInventory().getItem(totemSlot.getValueInt() - 1).getItem() == Items.TOTEM_OF_UNDYING && mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) && mc.screen instanceof FakeInvScreen;
-		else return ( mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) && mc.screen instanceof FakeInvScreen;
+			return (mc.player.getInventory().getItem(totemSlot.getValueInt() - 1).getItem() == Items.TOTEM_OF_UNDYING && mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) && mc.gui.screen() instanceof FakeInvScreen;
+		else return ( mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) && mc.gui.screen() instanceof FakeInvScreen;
 	}
 
 	public boolean shouldOpenScreen() {
 		if(hotbar.getValue())
 			return (mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING || mc.player.getInventory().getItem(totemSlot.getValueInt() - 1).getItem() != Items.TOTEM_OF_UNDYING)
-					&& !(mc.screen instanceof FakeInvScreen) && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0;
-		else return (mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING && !(mc.screen instanceof FakeInvScreen) && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0);
+					&& !(mc.gui.screen() instanceof FakeInvScreen) && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0;
+		else return (mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING && !(mc.gui.screen() instanceof FakeInvScreen) && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0);
 	}
 }

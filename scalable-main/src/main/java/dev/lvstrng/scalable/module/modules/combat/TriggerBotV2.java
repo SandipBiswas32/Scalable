@@ -58,7 +58,7 @@ public final class TriggerBotV2 extends Module implements TickListener {
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.level == null || mc.screen != null || mc.player.isUsingItem())
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null || mc.player.isUsingItem())
 			return;
 
 		if (!CombatUtils.heldItemAllowed(itemWhitelist.getValue()) || !CombatUtils.slotAllowed(hotbarWhitelist.getValue()))
@@ -94,7 +94,7 @@ public final class TriggerBotV2 extends Module implements TickListener {
 		if (!allowsTiming(critical, distance) || (noSweep.getValue() && wouldSweep()))
 			return;
 
-		((MinecraftClientAccessor) mc).invokeDoAttack();
+		((MinecraftClientAccessor) mc).invokeStartAttack();
 		attackTimer.reset();
 		attackSample = CombatUtils.sample(attackDelay.getMinValue(), attackDelay.getMaxValue());
 		sampleCooldowns();

@@ -113,7 +113,7 @@ public final class AimAssist extends Module implements HudListener, MouseMoveLis
 			timer.reset();
 		}
 
-		if (mc.player == null || mc.screen != null)
+		if (mc.player == null || mc.gui.screen() != null)
 			return;
 
 		if (onlyWeapon.getValue() && !WorldUtils.isWeapon(mc.player.getMainHandItem()))

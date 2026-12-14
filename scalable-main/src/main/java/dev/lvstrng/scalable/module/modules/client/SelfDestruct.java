@@ -40,9 +40,9 @@ public final class SelfDestruct extends Module {
 
 		Scalable.INSTANCE.getProfileManager().saveProfile();
 
-		if (mc.screen instanceof ClickGui) {
+		if (mc.gui.screen() instanceof ClickGui) {
 			Scalable.INSTANCE.guiInitialized = false;
-			mc.screen.onClose();
+			mc.gui.screen().onClose();
 		}
 
 		if (replaceMod.getValue()) {

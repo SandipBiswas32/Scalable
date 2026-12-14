@@ -94,7 +94,7 @@ public final class TriggerBot extends Module implements TickListener {
 	@Override
 	public void onTick() {
 		try {
-			if (!inScreen.getValue() && mc.screen != null)
+			if (!inScreen.getValue() && mc.gui.screen() != null)
 				return;
 
 			// Shield Breaker V2 on hai aur target shield se block kar raha hai: TriggerBot ruk jaye, shield breaker handle karega

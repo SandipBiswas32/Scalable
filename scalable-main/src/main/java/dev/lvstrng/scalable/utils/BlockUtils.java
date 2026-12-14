@@ -1,5 +1,6 @@
 package dev.lvstrng.scalable.utils;
 
+import net.minecraft.world.phys.Vec3;
 import dev.lvstrng.scalable.utils.rotation.Rotation;
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,7 +22,7 @@ public final class BlockUtils {
 
 	public static void rotateToBlock(BlockPos pos) {
         assert mc.player != null; //WTF!!!
-        Rotation rotation = RotationUtils.getDirection(mc.player, pos.getCenter());
+        Rotation rotation = RotationUtils.getDirection(mc.player, Vec3.atCenterOf(pos));
 
 		mc.player.setXRot((float) rotation.pitch());
 		mc.player.setYRot((float) rotation.yaw());

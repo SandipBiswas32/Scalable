@@ -143,25 +143,25 @@ public final class WorldUtils {
 		int diameter = radius * 2 + 1;
 
 		ChunkPos center = mc.player.chunkPosition();
-		ChunkPos min = new ChunkPos(center.x - radius, center.z - radius);
-		ChunkPos max = new ChunkPos(center.x + radius, center.z + radius);
+		ChunkPos min = new ChunkPos(center.x() - radius, center.z() - radius);
+		ChunkPos max = new ChunkPos(center.x() + radius, center.z() + radius);
 
 		return Stream.iterate(min, pos -> {
-					int x = pos.x;
-					int z = pos.z;
+					int x = pos.x();
+					int z = pos.z();
 					x++;
-					if (x > max.x) {
-						x = min.x;
+					if (x > max.x()) {
+						x = min.x();
 						z++;
 					}
-					if (z > max.z)
+					if (z > max.z())
 						throw new IllegalStateException("Stream limit didn't work.");
 
 					return new ChunkPos(x, z);
 
 				}).limit((long) diameter * diameter)
-				.filter(c -> mc.level.hasChunk(c.x, c.z))
-				.map(c -> mc.level.getChunk(c.x, c.z)).filter(Objects::nonNull);
+				.filter(c -> mc.level.hasChunk(c.x(), c.z()))
+				.map(c -> mc.level.getChunk(c.x(), c.z())).filter(Objects::nonNull);
 	}
 
     /*

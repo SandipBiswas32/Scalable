@@ -158,12 +158,12 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 			Player target = stunTarget;
 			stunTarget = null;
 
-			if (target.isAlive() && mc.screen == null
+			if (target.isAlive() && mc.gui.screen() == null
 					&& mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == target)
 				WorldUtils.hitEntity(target, true);
 		}
 
-		if (mc.screen != null) {
+		if (mc.gui.screen() != null) {
 			resetShieldAttackTiming();
 			return;
 		}
@@ -315,7 +315,7 @@ public final class ShieldBreakerV2 extends Module implements TickListener, Attac
 		if (mode.getMode() != Mode.Click)
 			return;
 
-		if (mc.player == null || mc.level == null || mc.screen != null)
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null)
 			return;
 
 		// apne simulated click ko ignore karo

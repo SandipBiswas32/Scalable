@@ -65,7 +65,7 @@ public final class Displace extends Module implements TickListener, AttackListen
 
 	@Override
 	public void onAttack(AttackEvent event) {
-		if (event.isCancelled() || mc.player == null || mc.screen != null)
+		if (event.isCancelled() || mc.player == null || mc.gui.screen() != null)
 			return;
 
 		LivingEntity target = CombatUtils.crosshairTarget(true);

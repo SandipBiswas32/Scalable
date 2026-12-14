@@ -19,7 +19,7 @@ public final class ProjectionUtils {
 			return null;
 		}
 
-		Camera camera = mc.gameRenderer.getMainCamera();
+		Camera camera = mc.gameRenderer.mainCamera();
 		if (camera == null) {
 			return null;
 		}

@@ -142,15 +142,15 @@ public final class ClickGui extends Screen {
 	/* -------------------------------------------------------------- render */
 
 	@Override
-	public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		if (mc.screen != this) return;
+	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+		if (mc.gui.screen() != this) return;
 
 		long now = System.nanoTime();
 		float dt = Math.min(0.05f, (now - lastNano) / 1_000_000_000f);
 		lastNano = now;
 
 		if (Scalable.INSTANCE.previousScreen != null)
-			Scalable.INSTANCE.previousScreen.render(context, 0, 0, delta);
+			Scalable.INSTANCE.previousScreen.extractRenderState(context, 0, 0, delta);
 
 		Draw.dt = dt;
 		Gfx.beginFrame();

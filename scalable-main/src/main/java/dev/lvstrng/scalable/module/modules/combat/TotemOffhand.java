@@ -42,7 +42,7 @@ public final class TotemOffhand extends Module implements TickListener {
 
     @Override
     public void onTick() {
-        if(mc.screen != null)
+        if(mc.gui.screen() != null)
             return;
 
         if(mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING)

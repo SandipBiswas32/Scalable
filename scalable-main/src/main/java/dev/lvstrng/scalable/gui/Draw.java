@@ -194,7 +194,7 @@ public final class Draw {
 		m.pushMatrix();
 		m.translate(px(x), px(cy) - FONT_BOX_VANILLA * ts / 2f);
 		m.scale(ts * 2f, ts * 2f);
-		ctx.drawString(Minecraft.getInstance().font, str.toString(), 0, 0, color, false);
+		ctx.text(Minecraft.getInstance().font, str.toString(), 0, 0, color, false);
 		m.popMatrix();
 	}
 

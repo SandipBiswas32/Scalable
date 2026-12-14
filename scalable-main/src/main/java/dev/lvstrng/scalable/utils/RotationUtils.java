@@ -17,7 +17,7 @@ public final class RotationUtils {
 	}
 
 	public static BlockPos getCameraBlockPos() {
-		return mc.gameRenderer.getMainCamera().blockPosition();
+		return mc.gameRenderer.mainCamera().blockPosition();
 	}
 
 	public static BlockPos getEyesBlockPos() {

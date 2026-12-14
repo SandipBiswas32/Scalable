@@ -53,11 +53,11 @@ public final class ClickGUI extends Module implements PacketReceiveListener {
 	@Override
 	public void onEnable() {
 		eventManager.add(PacketReceiveListener.class, this);
-		Scalable.INSTANCE.previousScreen = mc.screen;
+		Scalable.INSTANCE.previousScreen = mc.gui.screen();
 
 		if (Scalable.INSTANCE.clickGui != null) {
 			mc.setScreenAndShow(Scalable.INSTANCE.clickGui);
-		} else if (mc.screen instanceof InventoryScreen) {
+		} else if (mc.gui.screen() instanceof InventoryScreen) {
 			Scalable.INSTANCE.guiInitialized = true;
 		}
 
@@ -68,11 +68,11 @@ public final class ClickGUI extends Module implements PacketReceiveListener {
 	public void onDisable() {
 		eventManager.remove(PacketReceiveListener.class, this);
 
-		if (mc.screen instanceof ClickGui) {
+		if (mc.gui.screen() instanceof ClickGui) {
 			Scalable.INSTANCE.clickGui.onClose();
 			mc.setScreenAndShow(Scalable.INSTANCE.previousScreen);
 			Scalable.INSTANCE.clickGui.onGuiClose();
-		} else if (mc.screen instanceof InventoryScreen) {
+		} else if (mc.gui.screen() instanceof InventoryScreen) {
 			Scalable.INSTANCE.guiInitialized = false;
 		}
 

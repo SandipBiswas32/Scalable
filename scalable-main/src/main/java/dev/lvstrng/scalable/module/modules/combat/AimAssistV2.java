@@ -65,7 +65,7 @@ public final class AimAssistV2 extends Module implements HudListener {
 		double seconds = Math.min((now - lastFrame) / 1.0e9, 0.1);
 		lastFrame = now;
 
-		if (mc.player == null || mc.level == null || mc.screen != null)
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null)
 			return;
 
 		if (!CombatUtils.heldItemAllowed(itemWhitelist.getValue()) || !CombatUtils.slotAllowed(hotbarWhitelist.getValue()))

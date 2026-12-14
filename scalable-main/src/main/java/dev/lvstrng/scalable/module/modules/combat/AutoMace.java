@@ -79,7 +79,7 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 
 	@Override
 	public void onTick() {
-		if (mc.player == null || mc.level == null || mc.screen != null || !mc.player.isAlive())
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null || !mc.player.isAlive())
 			return;
 
 		if (equipSlot != -1) {
@@ -98,7 +98,7 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 			return;
 
 		// doAttack se jaata hai, isliye Mace Swap isi click par mace le aata hai
-		((MinecraftClientAccessor) mc).invokeDoAttack();
+		((MinecraftClientAccessor) mc).invokeStartAttack();
 		smashed = true;
 
 		double rate = cps.getRandomValue();
@@ -112,7 +112,7 @@ public final class AutoMace extends Module implements TickListener, HudListener 
 		double seconds = Math.min((now - lastFrame) / 1.0e9, 0.1);
 		lastFrame = now;
 
-		if (!autoAim.getValue() || mc.player == null || mc.level == null || mc.screen != null
+		if (!autoAim.getValue() || mc.player == null || mc.level == null || mc.gui.screen() != null
 				|| mc.player.isFallFlying() || mc.player.onGround() || mc.player.getDeltaMovement().y >= 0 || !isSmashReady())
 			return;
 

@@ -104,7 +104,7 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 		if (pendingStun) {
 			boolean stillOnTarget = stunTarget != null
 					&& stunTarget.isAlive()
-					&& mc.screen == null
+					&& mc.gui.screen() == null
 					&& mc.hitResult instanceof EntityHitResult hit
 					&& hit.getEntity() == stunTarget;
 
@@ -202,7 +202,7 @@ public final class ShieldDisabler extends Module implements TickListener, Attack
 	 * ek aise player par hai jo shield se block kar raha hai. Warna null.
 	 */
 	private Player getBlockingTarget() {
-		if (mc.screen != null)
+		if (mc.gui.screen() != null)
 			return null;
 
 		// Sirf sword, axe ya spear haath mein ho tab fight shuru ho

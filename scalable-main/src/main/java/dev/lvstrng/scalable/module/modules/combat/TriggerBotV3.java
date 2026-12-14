@@ -109,7 +109,7 @@ public final class TriggerBotV3 extends Module implements TickListener {
 			return;
 		}
 
-		if ((mc.screen != null && !attackInGui.getValue()) || (mc.player.isUsingItem() && !whenUsingHand.getValue()))
+		if ((mc.gui.screen() != null && !attackInGui.getValue()) || (mc.player.isUsingItem() && !whenUsingHand.getValue()))
 			return;
 
 		if (onlyWeapon.getValue() && !holdingWeapon())
@@ -159,8 +159,8 @@ public final class TriggerBotV3 extends Module implements TickListener {
 			sendSprint(ServerboundPlayerCommandPacket.Action.STOP_SPRINTING);
 
 		boolean aimed = mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == target;
-		if (simulateClicks.getValue() && aimed && mc.screen == null && !mc.player.isUsingItem())
-			((MinecraftClientAccessor) mc).invokeDoAttack();
+		if (simulateClicks.getValue() && aimed && mc.gui.screen() == null && !mc.player.isUsingItem())
+			((MinecraftClientAccessor) mc).invokeStartAttack();
 		else
 			WorldUtils.hitEntity(target, true);
 

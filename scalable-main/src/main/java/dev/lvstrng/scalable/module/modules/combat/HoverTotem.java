@@ -45,8 +45,8 @@ public final class HoverTotem extends Module implements TickListener {
 
 	@Override
 	public void onTick() {
-		if (mc.screen instanceof InventoryScreen inv) {
-			Slot hoveredSlot = ((HandledScreenMixin) inv).getFocusedSlot();
+		if (mc.gui.screen() instanceof InventoryScreen inv) {
+			Slot hoveredSlot = ((HandledScreenMixin) inv).getHoveredSlot();
 
 			if (autoSwitch.getValue())
 				mc.player.getInventory().setSelectedSlot(slot.getValueInt() - 1);
@@ -66,7 +66,7 @@ public final class HoverTotem extends Module implements TickListener {
 							return;
 						}
 
-						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, totem, ContainerInput.SWAP, mc.player);
+						mc.gameMode.handleContainerInput(inv.getMenu().containerId, slot, totem, ContainerInput.SWAP, mc.player);
 						clock = delay.getValueInt();
 					} else if (!mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
 						if (clock > 0) {
@@ -74,7 +74,7 @@ public final class HoverTotem extends Module implements TickListener {
 							return;
 						}
 
-						mc.gameMode.handleInventoryMouseClick(inv.getMenu().containerId, slot, 40, ContainerInput.SWAP, mc.player);
+						mc.gameMode.handleContainerInput(inv.getMenu().containerId, slot, 40, ContainerInput.SWAP, mc.player);
 						clock = delay.getValueInt();
 					}
 				}
