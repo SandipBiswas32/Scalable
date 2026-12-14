@@ -14,7 +14,7 @@ public final class SmokeTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
-			world.getClientWorld().waitForChunksRender();
+			world.getClientLevel().waitForChunksRender();
 			// applies every mixin now, so a wrong target fails the run
 			context.runOnClient(mc -> MixinEnvironment.getCurrentEnvironment().audit());
 			context.runOnClient(mc -> {
