@@ -9,10 +9,8 @@
     "WorldAccessor"
   ],
   "client": [
-    "CameraMixin",
     "ClientPlayerEntityMixin",
     "ClientPlayerInteractionManagerAccessor",
-    "GameRendererMixin",
     "HandledScreenMixin",
     "InGameHudMixin",
     "KeyBindingAccessor",
