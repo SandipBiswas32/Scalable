@@ -29,6 +29,9 @@ public interface LivingEntityAccessor {
 	@Accessor("lastPos")
 	void setLastBlockPos(BlockPos pos);
 
+	@Accessor("attackStrengthTicker")
+	int getAttackStrengthTicker();
+
 	@Accessor("lastHurtMob")
 	void setAttacking(LivingEntity attacking);
 }

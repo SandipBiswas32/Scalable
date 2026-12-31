@@ -23,7 +23,6 @@ public final class ModuleManager implements ButtonListener {
 
 	public void addModules() {
 		//Combat
-		add(new AimAssist());
 		add(new AutoInventoryTotem());
 		add(new TriggerBot());
 		add(new HoverTotem());
@@ -38,13 +37,11 @@ public final class ModuleManager implements ButtonListener {
 		//Echo ports (end mein, taaki purani saved config ke index na badlein)
 		add(new AutoMace());
 		add(new MaceSwap());
-		add(new TriggerBotV2());
-		add(new AimAssistV2());
 		add(new Displace());
 		add(new AutoCrystal());
 		add(new CrystalOptimizer());
 		add(new StunSlam());
-		add(new TriggerBotV3());
+		add(new TBotEcho());
 	}
 
 	public List<Module> getEnabledModules() {
